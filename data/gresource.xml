@@ -3,6 +3,8 @@
   <gresource prefix="/io/github/jhaygood86/mauborgne">
     <file alias="application.css" compressed="true">application.css</file>
     <file alias="application-oculus.css" compressed="true">application-oculus.css</file>
+    <file alias="application-oculus-dark.css" compressed="true">application-oculus-dark.css</file>
+    <file alias="application-dark.css" compressed="true">application-dark.css</file>
     <file alias="screenshot.svg" compressed="true" preprocess="xml-stripblanks">screenshot.svg</file>
     <file alias="aegis.png" compressed="true">aegis.png</file>
   </gresource>

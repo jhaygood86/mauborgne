@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=Mauborgne
-GenericName=2FA OTP Code Generator
-Comment=Generates OTP Codes for use with 2FA environments
+GenericName=Passcode Generator
+Comment=Generate one-time codes for two-factor sign-ins
 Categories=Utility;Security;
 Exec=io.github.jhaygood86.mauborgne
 Icon=io.github.jhaygood86.mauborgne

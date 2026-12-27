@@ -13,6 +13,8 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
     }
 
     Gtk.ListBox pad_list;
+    Adw.NavigationSplitView split;
+    Mauborgne.PendingDelete pending = new Mauborgne.PendingDelete ();
     OneTimePadLibrary otp_library;
     OneTimePadView onetimepad_view;
     CloudBackupFlow cloud_flow;
@@ -39,9 +41,22 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         brand.append (wordmark);
 
         var sidebar_header = new Adw.HeaderBar () {
-            show_end_title_buttons = false,
             title_widget = brand
         };
+
+        var main_menu = new Menu ();
+        main_menu.append (_("Connected Apps"), "win.connected-apps");
+        var help = new Menu ();
+        help.append (_("Keyboard Shortcuts"), "win.keyboard-shortcuts");
+        help.append (_("About Mauborgne"), "win.about");
+        main_menu.append_section (null, help);
+
+        sidebar_header.pack_end (new Gtk.MenuButton () {
+            icon_name = "open-menu-symbolic",
+            tooltip_text = _("Main Menu"),
+            menu_model = main_menu,
+            primary = true
+        });
 
         pad_list = new Gtk.ListBox () {
             selection_mode = Gtk.SelectionMode.SINGLE
@@ -55,19 +70,24 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
             child = pad_list
         };
 
-        // A dialog rather than a popover menu: popovers stayed visible on screen after closing under WSLg
-        var add_pad_button = new Gtk.Button () {
+        var add_menu = new Menu ();
+        add_menu.append (_("Add Passcode From QR Code Image…"), "win.add-qr-file");
+        add_menu.append (_("Import From Aegis Vault…"), "win.add-aegis");
+        add_menu.append (_("Add Passcode From Setup Key…"), "win.add-setup-key");
+
+        var add_pad_button = new Gtk.MenuButton () {
             child = new Adw.ButtonContent () {
-                label = _("Add Passcode…"),
+                label = _("Add Passcode"),
                 icon_name = "list-add-symbolic"
             },
+            menu_model = add_menu,
+            direction = Gtk.ArrowType.UP,
             margin_top = 6,
             margin_bottom = 6,
             margin_start = 6,
             margin_end = 6
         };
         add_pad_button.add_css_class ("pst-primary");
-        add_pad_button.clicked.connect (show_add_pad_dialog);
 
         cloud_flow = new CloudBackupFlow (this, otp_library, settings);
 
@@ -101,26 +121,14 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         sidebar.append (add_pad_button);
         sidebar.append (cloud_button);
 
-        var apps_button = new Gtk.Button.with_label (_("Connected Apps…"));
-        apps_button.add_css_class ("flat");
-        apps_button.clicked.connect (() => new ConnectedAppsDialog (new AccessList (), new PolkitTrust ()).present (this));
-        sidebar.append (apps_button);
         sidebar.append (sync_label);
         sidebar.add_css_class ("pst-sidebar");
 
         onetimepad_view = new OneTimePadView ();
 
-        onetimepad_view.add_code_from_aegis_clicked.connect(() => {
-            add_codes_from_aegis_encrypted_json ();
-        });
-
-        onetimepad_view.add_code_from_qr_code_image_clicked.connect(() => {
-            add_code_from_qr_code_file ();
-        });
-
-        onetimepad_view.add_code_from_setup_key_clicked.connect(() => {
-            add_code_from_setup_key ();
-        });
+        onetimepad_view.add_code_from_aegis_clicked.connect (() => activate_action ("add-aegis", null));
+        onetimepad_view.add_code_from_qr_code_image_clicked.connect (() => activate_action ("add-qr-file", null));
+        onetimepad_view.add_code_from_setup_key_clicked.connect (() => activate_action ("add-setup-key", null));
 
         onetimepad_view.code_retrieved.connect(() => {
             otp_library.save.begin(onetimepad_view.pad);
@@ -138,11 +146,19 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
             });
         });
 
-        onetimepad_view.delete_requested.connect((pad) => {
-            otp_library.remove.begin(pad, (obj,res) => {
-                otp_library.remove.end(res);
-                bind_pads_to_source_list ();
-            });
+        onetimepad_view.delete_requested.connect ((pad) => {
+            settings.set_string ("selected-passcode", "");
+            title = _("Mauborgne");
+            split.show_content = false;
+            pending.start (pad);
+        });
+        onetimepad_view.undo_delete_requested.connect (() => {
+            var pad = pending.pad;
+
+            if (pad != null) {
+                settings.set_string ("selected-passcode", pad.identity);
+                pending.undo ();
+            }
         });
 
         onetimepad_view.save_requested.connect((pad) => {
@@ -152,25 +168,27 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
             });
         });
 
-        var paned = new Gtk.Paned (Gtk.Orientation.HORIZONTAL) {
-            start_child = sidebar,
-            end_child = onetimepad_view,
-            resize_start_child = false,
-            shrink_start_child = false,
-            shrink_end_child = false
+        split = new Adw.NavigationSplitView () {
+            sidebar = new Adw.NavigationPage (sidebar, _("Mauborgne")),
+            content = new Adw.NavigationPage (onetimepad_view, _("Passcode")),
+            min_sidebar_width = 260,
+            max_sidebar_width = 340
         };
 
-        paned.position = settings.get_int ("pad-list-width");
+        // on a narrow window the list and the code take turns
+        width_request = 360;
+        height_request = 294;
+        var narrow = new Adw.Breakpoint (Adw.BreakpointCondition.parse ("max-width: 600sp"));
+        narrow.add_setter (split, "collapsed", true);
+        add_breakpoint (narrow);
 
-        paned.notify["position"].connect(() => {
-           settings.set_int ("pad-list-width", paned.position);
-        });
-
-        content = paned;
+        content = split;
 
         brand_icons = new BrandIcons ();
 
-        bind_pads_to_source_list();
+        pending.changed.connect (bind_pads_to_source_list);
+        add_actions ();
+        bind_pads_to_source_list ();
 
         // sync once the window is up, without making it wait for the network
         Idle.add (() => {
@@ -181,36 +199,64 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         close_request.connect(() => {
            settings.set_int("window-width", get_width ());
            settings.set_int("window-height", get_height ());
+           // closing is the end of the chance to undo
+           pending.commit.begin ();
 
            return false;
         });
     }
 
-    private void show_add_pad_dialog () {
-        var dialog = new Adw.AlertDialog (_("Add Passcode"), null) {
-            close_response = "cancel"
-        };
-        dialog.add_response ("cancel", _("Cancel"));
-        //dialog.add_response ("screenshot", _("Add Passcode From Screenshot"));
-        dialog.add_response ("qr-file", _("Add Passcode From QR Code Image File"));
-        dialog.add_response ("aegis", _("Add Passcode(s) From Aegis Encrypted JSON"));
-        dialog.add_response ("setup-key", _("Add Passcode From Setup Key"));
+    private delegate void Activated ();
 
-        dialog.response.connect ((response) => {
-            switch (response) {
-                case "qr-file":
-                    add_code_from_qr_code_file ();
-                    break;
-                case "aegis":
-                    add_codes_from_aegis_encrypted_json ();
-                    break;
-                case "setup-key":
-                    add_code_from_setup_key ();
-                    break;
-            }
-        });
+    private void add_window_action (string name, owned Activated activated, string[] accels = {}) {
+        var action = new SimpleAction (name, null);
+        action.activate.connect (() => activated ());
+        add_action (action);
 
+        var app = application as Gtk.Application;
+
+        if (app != null && accels.length > 0) {
+            app.set_accels_for_action ("win." + name, accels);
+        }
+    }
+
+    private void add_actions () {
+        add_window_action ("add-qr-file", add_code_from_qr_code_file);
+        add_window_action ("add-aegis", add_codes_from_aegis_encrypted_json);
+        add_window_action ("add-setup-key", add_code_from_setup_key, { "<Control>n" });
+        add_window_action ("copy-code", () => onetimepad_view.copy (), { "<Control>c" });
+        add_window_action ("edit-passcode", () => onetimepad_view.edit (), { "F2" });
+        add_window_action ("connected-apps",
+            () => new ConnectedAppsDialog (new AccessList (), new PolkitTrust ()).present (this));
+        add_window_action ("keyboard-shortcuts", show_shortcuts, { "<Control>question" });
+        add_window_action ("about", show_about);
+    }
+
+    private void show_shortcuts () {
+        var section = new Adw.ShortcutsSection (_("General"));
+        section.add (new Adw.ShortcutsItem (_("Add Passcode From Setup Key"), "<Control>n"));
+        section.add (new Adw.ShortcutsItem (_("Copy Code"), "<Control>c"));
+        section.add (new Adw.ShortcutsItem (_("Edit Passcode"), "F2"));
+        section.add (new Adw.ShortcutsItem (_("Main Menu"), "F10"));
+        section.add (new Adw.ShortcutsItem (_("Keyboard Shortcuts"), "<Control>question"));
+        section.add (new Adw.ShortcutsItem (_("Close Window"), "<Control>w"));
+        section.add (new Adw.ShortcutsItem (_("Quit"), "<Control>q"));
+
+        var dialog = new Adw.ShortcutsDialog ();
+        dialog.add (section);
         dialog.present (this);
+    }
+
+    private void show_about () {
+        new Adw.AboutDialog () {
+            application_name = _("Mauborgne"),
+            application_icon = "io.github.jhaygood86.mauborgne",
+            developer_name = "Justin Haygood",
+            version = Config.VERSION,
+            website = "https://linux.mauborgne.app",
+            issue_url = "https://github.com/jhaygood86/mauborgne/issues",
+            license_type = Gtk.License.GPL_3_0
+        }.present (this);
     }
 
     private void add_codes_from_aegis_encrypted_json () {
@@ -236,10 +282,15 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
 
         add_section (_("Time-based Passcodes"), OneTimePadType.TOTP);
         add_section (_("Counter-based Passcodes"), OneTimePadType.HOTP);
+
+        // with nothing in the list, a narrow window shows how to add the first one
+        if (otp_library.get_set ().size == 0) {
+            split.show_content = true;
+        }
     }
 
     private void add_section (string title, OneTimePadType pad_type) {
-        var section_label = new Gtk.Label (title.up ()) {
+        var section_label = new Gtk.Label (title) {
             xalign = 0,
             margin_top = 12,
             margin_bottom = 6,
@@ -248,7 +299,7 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         section_label.add_css_class ("pst-category");
         pad_list.append (create_header_row (section_label));
 
-        foreach (var group in IssuerGroup.of (otp_library, pad_type)) {
+        foreach (var group in IssuerGroup.of (otp_library, pad_type, pending.hidden)) {
             pad_list.append (create_issuer_row (group.issuer));
 
             foreach (var pad in group.pads) {
@@ -266,6 +317,10 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
                 row.set_data<OneTimePad> ("pad", pad);
 
                 pad_list.append (row);
+
+                if (pad.identity == settings.get_string ("selected-passcode")) {
+                    pad_list.select_row (row);
+                }
             }
         }
     }
@@ -349,7 +404,13 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         var pad = row.get_data<OneTimePad> ("pad");
 
         if (pad != null) {
-            onetimepad_view.pad = pad;
+            if (onetimepad_view.pad != pad) {
+                onetimepad_view.pad = pad;
+            }
+
+            title = "%s — %s".printf (otp_library.get_issuer_display_name (pad.issuer), pad.account_name_display);
+            settings.set_string ("selected-passcode", pad.identity);
+            split.show_content = true;
         }
     }
 }

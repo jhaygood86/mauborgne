@@ -38,7 +38,7 @@ public class ExportWindow : Adw.Dialog {
             };
             toolbar_view.content = picture;
 
-            toolbar_view.add_css_class("export-window");
+            picture.add_css_class ("export-window");
         });
 
     }

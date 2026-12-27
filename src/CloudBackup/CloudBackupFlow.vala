@@ -118,7 +118,7 @@ public class CloudBackupFlow : Object {
         }
 
         if (snapshot.pads.size == 0 && local_items.items.size == 0) {
-            yield Mauborgne.CloudUi.show_message (parent, _("Nothing to back up"), _("Add a passcode first."));
+            yield Mauborgne.CloudUi.show_message (parent, _("Nothing to Back Up"), _("Add a passcode first."));
             return;
         }
 
@@ -143,7 +143,7 @@ public class CloudBackupFlow : Object {
 
         var sync_note = yield turn_on_sync_after (password);
 
-        yield Mauborgne.CloudUi.show_message (parent, _("Backed up"),
+        yield Mauborgne.CloudUi.show_message (parent, _("Backed Up"),
             _("Backed up securely: %s.").printf (counted (snapshot.pads.size, local_items)) + sync_note);
     }
 
@@ -168,7 +168,7 @@ public class CloudBackupFlow : Object {
         download_busy.done ();
 
         if (looks_replayed (result) && !(yield Mauborgne.CloudUi.confirm (parent,
-                _("Older backup"),
+                _("Older Backup"),
                 _("This backup is older than the last one this device saw. The server may have returned an outdated copy."),
                 _("Restore Anyway")))) {
             return;
@@ -266,13 +266,13 @@ public class CloudBackupFlow : Object {
             sync.disable ();
         }
 
-        yield Mauborgne.CloudUi.show_message (parent, _("Password changed"),
+        yield Mauborgne.CloudUi.show_message (parent, _("Password Changed"),
             _("Your backup is now protected by the new cloud password. Turn automatic sync back on to use it."));
     }
 
     private async void delete_backup () {
         if (!(yield Mauborgne.CloudUi.confirm (parent,
-                _("Delete cloud backup?"),
+                _("Delete Cloud Backup?"),
                 _("This permanently deletes your backup and cloud password from the server. Passcodes on this device are not affected."),
                 _("Delete"), true))) {
             return;
@@ -310,7 +310,7 @@ public class CloudBackupFlow : Object {
 
     /** Opens the sign-up page inside the app. */
     public async void open_signup () {
-        var dialog = new WebPageDialog (_("Sign up for Cloud Backup"), Mauborgne.CloudBackupLinks.SIGNUP_URL);
+        var dialog = new WebPageDialog (_("Sign Up for Cloud Backup"), Mauborgne.CloudBackupLinks.SIGNUP_URL);
         SourceFunc resume = open_signup.callback;
         var finished = false;
 
@@ -389,11 +389,11 @@ public class CloudBackupFlow : Object {
         warning ("Sign-in with the Oculus account failed: %s", failure.message);
 
         if (failure is OculusSignInError.TRY_LATER) {
-            yield Mauborgne.CloudUi.show_message (parent, _("Can't sign in right now"), _("Please try again later."));
+            yield Mauborgne.CloudUi.show_message (parent, _("Can’t Sign In Right Now"), _("Please try again later."));
         } else if (failure is OculusSignInError.REFUSED) {
-            yield Mauborgne.CloudUi.show_message (parent, _("No Cloud Backup license"), refusal_text (failure.message));
+            yield Mauborgne.CloudUi.show_message (parent, _("No Cloud Backup License"), refusal_text (failure.message));
         } else {
-            yield Mauborgne.CloudUi.show_message (parent, _("Sign-in failed"), _("We couldn't complete sign-in. Please try again."));
+            yield Mauborgne.CloudUi.show_message (parent, _("Sign-In Failed"), _("We couldn’t complete sign-in. Please try again."));
         }
 
         return false;
@@ -447,7 +447,7 @@ public class CloudBackupFlow : Object {
             }
         } else {
             warning ("Sign-in failed: %s", failure);
-            yield Mauborgne.CloudUi.show_message (parent, _("Sign-in failed"), _("We couldn't complete sign-in. Please try again."));
+            yield Mauborgne.CloudUi.show_message (parent, _("Sign-In Failed"), _("We couldn’t complete sign-in. Please try again."));
         }
 
         return false;
@@ -551,13 +551,13 @@ public class CloudBackupFlow : Object {
         string title, message;
 
         if (e is CloudBackupError.WRONG_PASSWORD) {
-            title = _("Wrong cloud password");
+            title = _("Wrong Cloud Password");
             message = _("That cloud password is incorrect.");
         } else if (e is CloudBackupError.NOT_REGISTERED) {
-            title = _("No cloud backup");
+            title = _("No Cloud Backup");
             message = _("You haven't set up Cloud Backup yet. Back up first.");
         } else if (e is CloudBackupError.NO_BACKUP) {
-            title = _("No backup found");
+            title = _("No Backup Found");
             message = _("There is no backup stored yet.");
         } else if (e is CloudBackupError.TOO_MANY_ATTEMPTS) {
             title = _("Too many attempts");

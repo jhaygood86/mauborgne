@@ -5,6 +5,7 @@ public class OneTimePadView : PadViewBase {
     private Gtk.HeaderBar header;
     private Gtk.Overlay overlay;
     private Granite.Toast copied_toast;
+    private Granite.Toast deleted_toast;
 
     construct {
         header_issuer = new Gtk.Label (null) {
@@ -23,13 +24,13 @@ public class OneTimePadView : PadViewBase {
             description = _("Add a passcode from a provider"),
             icon = new ThemedIcon ("io.github.jhaygood86.mauborgne")
         };
-        welcome.append_button (new ThemedIcon ("document-import"), _("Add Passcode From Aegis JSON"),
+        welcome.append_button (new ThemedIcon ("document-import"), _("Import From Aegis Vault…"),
             _("Add a passcode using an export of an Aegis encrypted JSON vault file")).clicked.connect (
             () => add_code_from_aegis_clicked ());
-        welcome.append_button (new ThemedIcon ("image-x-generic"), _("Add Passcode From QR Code Image File"),
+        welcome.append_button (new ThemedIcon ("image-x-generic"), _("Add Passcode From QR Code Image…"),
             _("Add a passcode using an image file that contains a QR Code")).clicked.connect (
             () => add_code_from_qr_code_image_clicked ());
-        welcome.append_button (new ThemedIcon ("dialog-password"), _("Add Passcode From Setup Key"),
+        welcome.append_button (new ThemedIcon ("dialog-password"), _("Add Passcode From Setup Key…"),
             _("Add a passcode using a setup key")).clicked.connect (() => add_code_from_setup_key_clicked ());
 
         stack = new Gtk.Stack () {
@@ -44,6 +45,11 @@ public class OneTimePadView : PadViewBase {
             child = stack
         };
         overlay.add_overlay (copied_toast);
+
+        deleted_toast = new Granite.Toast (_("Passcode deleted"));
+        deleted_toast.set_default_action (_("Undo"));
+        deleted_toast.default_action.connect (() => undo_delete_requested ());
+        overlay.add_overlay (deleted_toast);
 
         append (header);
         append (overlay);
@@ -60,7 +66,7 @@ public class OneTimePadView : PadViewBase {
         header.pack_end (export_button);
 
         var delete_button = tool_button ("edit-delete", _("Delete"), {});
-        delete_button.clicked.connect (() => confirm_delete.begin ());
+        delete_button.clicked.connect (remove_pad);
         header.pack_end (delete_button);
 
         var edit_button = tool_button ("document-edit", _("Edit"), { "F2" });
@@ -104,9 +110,9 @@ public class OneTimePadView : PadViewBase {
 
     private static MenuModel export_menu () {
         var menu = new Menu ();
-        menu.append (_("Export as QR Code"), "export.qr");
-        menu.append (_("Export this passcode as Aegis Vault JSON"), "export.aegis");
-        menu.append (_("Export all passcodes as Aegis Vault JSON"), "export.all");
+        menu.append (_("Export as QR Code…"), "export.qr");
+        menu.append (_("Export This Passcode to Aegis…"), "export.aegis");
+        menu.append (_("Export All Passcodes to Aegis…"), "export.all");
 
         return menu;
     }
@@ -133,23 +139,22 @@ public class OneTimePadView : PadViewBase {
         dialog.present (this);
     }
 
-    /** Deleting cannot be undone, so it asks first. */
-    private async void confirm_delete () {
+    /** Nothing is asked: the passcode goes at once and can be brought back for a few seconds. */
+    private void remove_pad () {
         var target = pad;
 
         if (target == null) {
             return;
         }
 
-        var yes = yield Mauborgne.CloudUi.confirm (this,
-            _("Delete %s?").printf (target.account_name_display),
-            _("Its codes can't be generated again unless you have the setup key or a backup."),
-            _("Delete"), true);
+        pad = null;
+        delete_requested (target);
+        deleted_toast.send_notification ();
+    }
 
-        if (yes) {
-            delete_requested (target);
-            pad = null;
-        }
+    /** With the sidebar hidden, this header bar carries the window's buttons of both sides. */
+    internal void set_all_window_buttons (bool all) {
+        header.decoration_layout = all ? Gtk.Settings.get_default ().gtk_decoration_layout : end_buttons ();
     }
 
     protected override void show_welcome () {

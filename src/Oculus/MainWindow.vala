@@ -39,7 +39,8 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
     private BrandIcons brand_icons;
     private Settings settings;
     private Marble.SourceList source_list;
-    private OneTimePad? selected_pad = null;
+    private Gtk.Box sidebar;
+    private Mauborgne.PendingDelete pending = new Mauborgne.PendingDelete ();
 
     public MainWindow (Gtk.Application application) {
         Object (
@@ -62,8 +63,7 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
         otp_library.changed.connect (bind_pads_to_source_list);
         brand_icons = new BrandIcons ();
         cloud_flow = new CloudBackupFlow (this, otp_library, settings);
-
-        add_actions ();
+        pending.changed.connect (bind_pads_to_source_list);
 
         var brand = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
         brand.append (new Gtk.Image.from_icon_name ("io.github.jhaygood86.mauborgne") {
@@ -91,15 +91,14 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
             var pad_item = item as Mauborgne.PadItem;
 
             if (pad_item != null) {
-                selected_pad = pad_item.pad;
-                onetimepad_view.pad = pad_item.pad;
+                show_pad (pad_item.pad);
             }
         });
 
         var add_menu = new Menu ();
-        add_menu.append (_("Add Passcode From QR Code Image File"), "win.add-qr-file");
-        add_menu.append (_("Add Passcode(s) From Aegis Encrypted JSON"), "win.add-aegis");
-        add_menu.append (_("Add Passcode From Setup Key"), "win.add-setup-key");
+        add_menu.append (_("Add Passcode From QR Code Image…"), "win.add-qr-file");
+        add_menu.append (_("Import From Aegis Vault…"), "win.add-aegis");
+        add_menu.append (_("Add Passcode From Setup Key…"), "win.add-setup-key");
 
         var add_content = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
         add_content.append (new Gtk.Image.from_icon_name ("list-add-symbolic"));
@@ -144,7 +143,7 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
             sync_label.label = status.state == SyncState.OFF ? "" : status.text;
         });
 
-        var sidebar = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+        sidebar = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
         sidebar.append (sidebar_header);
         sidebar.append (source_list);
         sidebar.append (sync_label);
@@ -160,11 +159,17 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
         onetimepad_view.export_pad_as_aegis.connect ((pad) => otp_library.export.begin (pad, this));
         onetimepad_view.export_all_pads_as_aegis.connect (() => otp_library.export_all.begin (this));
         onetimepad_view.delete_requested.connect ((pad) => {
-            selected_pad = null;
-            otp_library.remove.begin (pad, (obj, res) => {
-                otp_library.remove.end (res);
-                bind_pads_to_source_list ();
-            });
+            settings.set_string ("selected-passcode", "");
+            title = _("Mauborgne");
+            pending.start (pad);
+        });
+        onetimepad_view.undo_delete_requested.connect (() => {
+            var pad = pending.pad;
+
+            if (pad != null) {
+                settings.set_string ("selected-passcode", pad.identity);
+                pending.undo ();
+            }
         });
         onetimepad_view.save_requested.connect ((pad) => {
             otp_library.save.begin (pad, (obj, res) => {
@@ -189,6 +194,8 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
             visible = false
         };
 
+        // after the view exists: actions and the restored selection use it
+        add_actions ();
         bind_pads_to_source_list ();
 
         // sync once the window is up, without making it wait for the network
@@ -200,6 +207,8 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
         close_request.connect (() => {
             settings.set_int ("window-width", get_width ());
             settings.set_int ("window-height", get_height ());
+            // closing is the end of the chance to undo
+            pending.commit.begin ();
 
             return false;
         });
@@ -234,11 +243,19 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
         edit.activate.connect (() => onetimepad_view.edit ());
         add_action (edit);
 
+        var toggle = new SimpleAction ("toggle-sidebar", null);
+        toggle.activate.connect (() => {
+            sidebar.visible = !sidebar.visible;
+            onetimepad_view.set_all_window_buttons (!sidebar.visible);
+        });
+        add_action (toggle);
+
         var app = application as Gtk.Application;
 
         if (app != null) {
             app.set_accels_for_action ("win.copy-code", { "<Control>c" });
             app.set_accels_for_action ("win.edit-passcode", { "F2" });
+            app.set_accels_for_action ("win.toggle-sidebar", { "F9" });
         }
     }
 
@@ -249,6 +266,16 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
         add_section (_("Counter-based Passcodes"), OneTimePadType.HOTP);
     }
 
+    /** Shows a passcode, names the window after it and remembers it for next time. */
+    private void show_pad (OneTimePad pad) {
+        if (onetimepad_view.pad != pad) {
+            onetimepad_view.pad = pad;
+        }
+
+        title = "%s — %s".printf (otp_library.get_issuer_display_name (pad.issuer), pad.account_name_display);
+        settings.set_string ("selected-passcode", pad.identity);
+    }
+
     private void add_section (string title, OneTimePadType pad_type) {
         var section = new Marble.SourceList.ExpandableItem (title) {
             selectable = false,
@@ -256,10 +283,12 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
         };
         source_list.root.add (section);
 
-        foreach (var group in IssuerGroup.of (otp_library, pad_type)) {
+        foreach (var group in IssuerGroup.of (otp_library, pad_type, pending.hidden)) {
             var issuer = new Mauborgne.IssuerItem (group.issuer, otp_library.get_issuer_display_name (group.issuer)) {
                 selectable = false,
-                editable = true
+                editable = true,
+                // a heading over its accounts, not a second level of expanders
+                collapsible = false
             };
             var issuer_name = group.issuer;
             issuer.edited.connect ((name) => otp_library.set_issuer_display_name (issuer_name, name));
@@ -272,8 +301,9 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
                 var item = new Mauborgne.PadItem (pad);
                 issuer.add (item);
 
-                if (pad == selected_pad) {
+                if (pad.identity == settings.get_string ("selected-passcode")) {
                     source_list.selected = item;
+                    show_pad (pad);
                 }
             }
 

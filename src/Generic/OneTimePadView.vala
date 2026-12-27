@@ -3,12 +3,13 @@ public class OneTimePadView : PadViewBase {
     private Gtk.Stack stack;
     private Adw.WindowTitle header_title;
     private Adw.HeaderBar codeview_header;
+    private Adw.ToastOverlay toasts;
 
     construct {
         Gtk.Button edit_button;
         Gtk.Button delete_button;
 
-        header_title = new Adw.WindowTitle ("Mauborgne", "");
+        header_title = new Adw.WindowTitle ("", "");
 
         codeview_header = new Adw.HeaderBar () {
             title_widget = header_title
@@ -23,13 +24,13 @@ public class OneTimePadView : PadViewBase {
         //add_welcome_row (welcome_list, "screenshot", _("Add Passcode From Screenshot"),
         //    _("Add a passcode using a screenshot of a QR code"));
 
-        add_welcome_row (welcome_list, "aegis", _("Add Passcode From Aegis JSON"),
+        add_welcome_row (welcome_list, "aegis", _("Import From Aegis Vault…"),
             _("Add a passcode using an export of an Aegis encrypted JSON vault file"));
 
-        add_welcome_row (welcome_list, "image-x-generic", _("Add Passcode From QR Code Image File"),
+        add_welcome_row (welcome_list, "image-x-generic", _("Add Passcode From QR Code Image…"),
             _("Add a passcode using an image file that contains a QR Code"));
 
-        add_welcome_row (welcome_list, "dialog-password", _("Add Passcode From Setup Key"),
+        add_welcome_row (welcome_list, "dialog-password", _("Add Passcode From Setup Key…"),
             _("Add a passcode using a setup key"));
 
         welcome_list.row_activated.connect ((row) => welcome_screen_activated (row.get_index ()));
@@ -47,63 +48,53 @@ public class OneTimePadView : PadViewBase {
         stack.add_named (code_view, "code");
         stack.vexpand = true;
 
+        toasts = new Adw.ToastOverlay () {
+            child = stack,
+            vexpand = true
+        };
+
         append (codeview_header);
-        append (stack);
+        append (toasts);
 
         var copy_button = new Gtk.Button.from_icon_name ("edit-copy-symbolic") {
             tooltip_text = _("Copy"),
         };
 
-        copy_button.clicked.connect(() => {
-            copy_code_to_clipboard ();
-        });
+        copy_button.clicked.connect (copy);
 
         codeview_header.pack_start(copy_button);
 
-        // A dialog rather than a popover: the popover stayed visible on screen after closing under WSLg
-        var export_button = new Gtk.Button.from_icon_name ("document-send-symbolic") {
-            tooltip_text = _("Export")
+        var export_menu = new Menu ();
+        export_menu.append (_("Export as QR Code…"), "export.qr");
+        export_menu.append (_("Export This Passcode to Aegis…"), "export.aegis");
+        export_menu.append (_("Export All Passcodes to Aegis…"), "export.all");
+
+        var export_button = new Gtk.MenuButton () {
+            icon_name = "document-send-symbolic",
+            tooltip_text = _("Export"),
+            menu_model = export_menu
         };
+        codeview_header.pack_end (export_button);
 
-        export_button.clicked.connect(() => {
-            var dialog = new Adw.AlertDialog (_("Export"), null) {
-                close_response = "cancel"
-            };
-            dialog.add_response ("cancel", _("Cancel"));
-            dialog.add_response ("qr", _("Export as QR Code"));
-            dialog.add_response ("aegis", _("Export this passcode as Aegis Vault JSON"));
-            dialog.add_response ("aegis-all", _("Export all passcodes as Aegis Vault JSON"));
-
-            dialog.set_response_enabled ("qr", has_pad);
-            dialog.set_response_enabled ("aegis", has_pad);
-
-            dialog.response.connect ((response) => {
-                switch (response) {
-                    case "qr":
-                        new ExportWindow (pad).present (this);
-                        break;
-                    case "aegis":
-                        export_pad_as_aegis (pad);
-                        break;
-                    case "aegis-all":
-                        export_all_pads_as_aegis ();
-                        break;
-                }
-            });
-
-            dialog.present (this);
-        });
-
-        codeview_header.pack_end(export_button);
+        var actions = new SimpleActionGroup ();
+        var qr = new SimpleAction ("qr", null);
+        qr.activate.connect (() => new ExportWindow (pad).present (this));
+        var aegis = new SimpleAction ("aegis", null);
+        aegis.activate.connect (() => export_pad_as_aegis (pad));
+        var all = new SimpleAction ("all", null);
+        all.activate.connect (() => export_all_pads_as_aegis ());
+        actions.add_action (qr);
+        actions.add_action (aegis);
+        actions.add_action (all);
+        insert_action_group ("export", actions);
+        bind_property ("has-pad", qr, "enabled", BindingFlags.SYNC_CREATE);
+        bind_property ("has-pad", aegis, "enabled", BindingFlags.SYNC_CREATE);
 
         delete_button = new Gtk.Button.from_icon_name ("user-trash-symbolic") {
             tooltip_text = _("Delete"),
         };
 
-        delete_button.clicked.connect(() => {
-            delete_requested (pad);
-            pad = null;
-        });
+        delete_button.clicked.connect (remove_pad);
 
         codeview_header.pack_end(delete_button);
 
@@ -111,22 +102,54 @@ public class OneTimePadView : PadViewBase {
             tooltip_text = _("Edit"),
         };
 
-        edit_button.clicked.connect(() => {
-            var edit_dialog = new EditDialog (pad);
-
-            edit_dialog.save_requested.connect ((pad) => {
-                save_requested (pad);
-                refresh ();
-            });
-
-            edit_dialog.present (this);
-        });
+        edit_button.clicked.connect (edit);
 
         codeview_header.pack_end(edit_button);
 
         bind_property ("has-pad", delete_button, "sensitive", BindingFlags.SYNC_CREATE);
         bind_property ("has-pad", copy_button, "sensitive", BindingFlags.SYNC_CREATE);
         bind_property ("has-pad", edit_button, "sensitive", BindingFlags.SYNC_CREATE);
+    }
+
+    internal void copy () {
+        if (pad == null) {
+            return;
+        }
+
+        copy_code_to_clipboard ();
+        toasts.add_toast (new Adw.Toast (_("Code copied")));
+    }
+
+    internal void edit () {
+        if (pad == null) {
+            return;
+        }
+
+        var dialog = new EditDialog (pad);
+        dialog.save_requested.connect ((saved) => {
+            save_requested (saved);
+            refresh ();
+        });
+        dialog.present (this);
+    }
+
+    /** Nothing is asked: the passcode goes at once and can be brought back for a few seconds. */
+    private void remove_pad () {
+        var target = pad;
+
+        if (target == null) {
+            return;
+        }
+
+        pad = null;
+        delete_requested (target);
+
+        var toast = new Adw.Toast (_("Passcode deleted")) {
+            button_label = _("Undo"),
+            timeout = Mauborgne.PendingDelete.SECONDS
+        };
+        toast.button_clicked.connect (() => undo_delete_requested ());
+        toasts.add_toast (toast);
     }
 
     private void add_welcome_row (Gtk.ListBox list, string icon_name, string title, string subtitle) {
@@ -160,7 +183,7 @@ public class OneTimePadView : PadViewBase {
     }
 
     protected override void show_welcome () {
-        header_title.subtitle = "";
+        header_title.title = "";
         stack.visible_child_name = "welcome";
     }
 
@@ -169,6 +192,6 @@ public class OneTimePadView : PadViewBase {
     }
 
     protected override void show_issuer (string name) {
-        header_title.subtitle = name;
+        header_title.title = name;
     }
 }

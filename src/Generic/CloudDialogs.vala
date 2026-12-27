@@ -5,7 +5,7 @@ namespace Mauborgne.CloudUi {
     /** Shows a message with an OK button. */
     public async void show_message (Gtk.Widget parent, string title, string body) {
         var dialog = new Adw.AlertDialog (title, body);
-        dialog.add_response ("ok", _("OK"));
+        dialog.add_response ("ok", _("Close"));
         dialog.default_response = "ok";
         dialog.close_response = "ok";
 
@@ -73,7 +73,7 @@ namespace Mauborgne.CloudUi {
 
     public async SignInChoice prompt_sign_in (Gtk.Widget parent, bool expired) {
         var dialog = new Adw.AlertDialog (
-            expired ? _("Your subscription has expired") : _("Sign in to Cloud Backup"),
+            expired ? _("Your Subscription Has Expired") : _("Sign In to Cloud Backup"),
             expired
                 ? _("Sign in again to keep using Cloud Backup, or renew your subscription.")
                 : _("Cloud Backup is a subscription service. Sign in with your account, or sign up to get started."));
@@ -97,7 +97,7 @@ namespace Mauborgne.CloudUi {
     /** "No subscription found" after a sign-in. True if the user wants to sign up. */
     public async bool prompt_no_subscription (Gtk.Widget parent) {
         var dialog = new Adw.AlertDialog (
-            _("No subscription found"),
+            _("No Subscription Found"),
             _("This account doesn't have a Cloud Backup subscription yet. You can sign up for one now."));
         dialog.add_response ("close", _("Close"));
         dialog.add_response ("sign-up", _("Sign Up…"));

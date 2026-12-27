@@ -1,0 +1,47 @@
+/*
+ * The brand in the dark: the same forest green and peach, on a green-black page instead of cream. The sidebar stays
+ * green. Text colours are at least 4.5:1 on their surfaces.
+ */
+
+@define-color accent_color #8FD19A;
+@define-color accent_bg_color #3E7A4C;
+@define-color accent_fg_color #FFFFFF;
+@define-color destructive_color #FF9B93;
+@define-color destructive_bg_color #B3261E;
+@define-color error_color #FF9B93;
+@define-color error_bg_color #B3261E;
+@define-color window_bg_color #0F1711;
+@define-color window_fg_color #E6EFE3;
+@define-color view_bg_color #152019;
+@define-color view_fg_color #E6EFE3;
+@define-color headerbar_bg_color #0F1711;
+@define-color headerbar_fg_color #E6EFE3;
+@define-color headerbar_border_color #26362A;
+@define-color card_bg_color #19261D;
+@define-color card_fg_color #E6EFE3;
+@define-color dialog_bg_color #152019;
+@define-color dialog_fg_color #E6EFE3;
+@define-color popover_bg_color #1C2A20;
+@define-color popover_fg_color #E6EFE3;
+
+.pst-code {
+    color: #8FD19A;
+}
+
+.pst-code-expiring {
+    color: #FF9C66;
+}
+
+.pst-issuer-subtitle {
+    color: #A9B5A3;
+}
+
+progressbar trough {
+    background-color: #26362A;
+}
+
+.boxed-list,
+.card {
+    background-color: #19261D;
+    border-color: #26362A;
+}

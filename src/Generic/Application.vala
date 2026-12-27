@@ -13,6 +13,7 @@ public class MauborgneApp : Adw.Application {
     }
 
     private CredentialHost? credentials = null;
+    private Mauborgne.DarkStyle dark_style;
 
     construct {
         // started by D-Bus for another app, stay a while for its next request
@@ -39,9 +40,6 @@ public class MauborgneApp : Adw.Application {
     protected override void startup () {
         base.startup ();
 
-        // the brand theme is light only, like the Windows and Android apps
-        Adw.StyleManager.get_default ().color_scheme = Adw.ColorScheme.FORCE_LIGHT;
-
         var display = Gdk.Display.get_default ();
 
         Gtk.IconTheme.get_for_display (display).add_resource_path ("/io/github/jhaygood86/mauborgne/");
@@ -49,6 +47,26 @@ public class MauborgneApp : Adw.Application {
         var css_provider = new Gtk.CssProvider ();
         css_provider.load_from_resource ("/io/github/jhaygood86/mauborgne/application.css");
         Gtk.StyleContext.add_provider_for_display (display, css_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+
+        // libadwaita follows the system's light or dark preference; the brand palette follows libadwaita
+        dark_style = new Mauborgne.DarkStyle (display, "/io/github/jhaygood86/mauborgne/application-dark.css",
+                                              Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+        var style = Adw.StyleManager.get_default ();
+        style.notify["dark"].connect (() => dark_style.dark = style.dark);
+        dark_style.dark = style.dark;
+
+        var quit_action = new SimpleAction ("quit", null);
+        // closing the windows first lets them finish what they were doing
+        quit_action.activate.connect (() => {
+            foreach (var window in get_windows ().copy ()) {
+                window.close ();
+            }
+
+            quit ();
+        });
+        add_action (quit_action);
+        set_accels_for_action ("app.quit", { "<Control>q" });
+        set_accels_for_action ("window.close", { "<Control>w" });
     }
 
     protected override void activate () {

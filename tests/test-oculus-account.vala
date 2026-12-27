@@ -630,12 +630,12 @@ namespace OculusAccountTests {
         // busy, refused and broken: each says so
         exchange.portal.statuses = { 503 };
         exchange.portal.bodies = { "" };
-        assert_false (sign_in (flow, { "OK" }));
+        assert_false (sign_in (flow, { "Close" }));
         exchange.portal.statuses = { 400 };
-        assert_false (sign_in (flow, { "OK" }));
+        assert_false (sign_in (flow, { "Close" }));
         exchange.portal.statuses = { 403 };
         exchange.portal.bodies = { "{\"status\":\"license_required\",\"registerUrl\":\"%sregister\"}".printf (exchange.portal.url) };
-        assert_false (sign_in (flow, { "OK" }));
+        assert_false (sign_in (flow, { "Close" }));
         assert_true (exchange.portal.page_authorization.has_prefix ("Bearer token-"));
 
         // the account cannot be used: the Portal's own sign-in, which the fake closes
@@ -651,7 +651,7 @@ namespace OculusAccountTests {
         assert_cmpint (exchange.accounts.settings_opened, CompareOperator.EQ, 1);
         // where nothing opens it, it says where to go
         exchange.accounts.settings_missing = true;
-        assert_false (sign_in (flow, { "Open Online Accounts", "OK" }));
+        assert_false (sign_in (flow, { "Open Online Accounts", "Close" }));
 
         // giving up on the wait
         exchange.accounts.failure = null;

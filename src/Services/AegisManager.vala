@@ -4,7 +4,7 @@ public errordomain AegisExportError {
 
 public class AegisManager {
 
-    public static async AegisVaultContent? import_from_json_file (string filename, Gtk.Window parent_window) {
+    public static async AegisVaultContent? import_from_json_file (string filename, Gtk.Window parent_window) throws Error {
         Json.Parser parser = new Json.Parser ();
         parser.load_from_file(filename);
 
@@ -23,7 +23,7 @@ public class AegisManager {
                     var content = unlock_vault (encrypted_vault, password_dialog.password);
 
                     if (content == null) {
-                        password_dialog.show_error(_("Unable to lock vault. Please try a different password"));
+                        password_dialog.show_error(_("The password didn’t unlock the vault. Try another one."));
                     } else {
                         password_dialog.force_close ();
 

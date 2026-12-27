@@ -11,7 +11,7 @@ public class WebViewRegistration : Object, OculusRegistration {
     }
 
     public async bool show_page (string url, string? bearer, string completed_url) {
-        var page = new WebPageDialog.authorized (_("Sign up for Cloud Backup"), url, completed_url, bearer);
+        var page = new WebPageDialog.authorized (_("Sign Up for Cloud Backup"), url, completed_url, bearer);
         var completed = false;
         var finished = false;
         SourceFunc resume = show_page.callback;

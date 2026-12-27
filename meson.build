@@ -104,7 +104,7 @@ if get_option('platform') == 'oculus'
         'src/Oculus/RenameDialog.vala',
     )
 else
-    mauborgne_deps += [dependency('libadwaita-1', version: '>=1.5')]
+    mauborgne_deps += [dependency('libadwaita-1', version: '>=1.8')]
     view_dir = 'src/Generic'
     platform_sources = []
 endif
@@ -130,6 +130,9 @@ mauborgne_sources = platform_sources + files(
     'src/Services/AegisManager.vala',
     'src/Services/JsonHelpers.vala',
     'src/Services/PadImport.vala',
+    'src/Services/PendingDelete.vala',
+    'src/Services/SetupKey.vala',
+    'src/Widgets/DarkStyle.vala',
     'src/Services/Models/AegisVault.vala',
     'src/Services/Models/AegisVaultContent.vala',
     'src/CloudBackup/CloudBackupFlow.vala',

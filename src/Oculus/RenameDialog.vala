@@ -17,7 +17,7 @@ public class Mauborgne.RenameDialog : Mauborgne.Dialog {
             text = current,
             activates_default = true
         };
-        add_field (add_column (), _("Rename Issuer"), entry);
+        add_field (add_column (), _("Issuer Name"), entry);
 
         add_button (_("Cancel"), Gtk.ResponseType.CANCEL);
         var rename = add_button (_("Rename"), Gtk.ResponseType.ACCEPT);

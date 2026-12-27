@@ -33,7 +33,7 @@ namespace Mauborgne.CloudUi {
     /** Shows a message with an OK button. */
     public async void show_message (Gtk.Widget parent, string title, string body) {
         var dialog = message_dialog (parent, title, body, "dialog-information");
-        dialog.add_button (_("OK"), Gtk.ResponseType.ACCEPT);
+        dialog.add_button (_("Close"), Gtk.ResponseType.ACCEPT);
         dialog.set_default_response (Gtk.ResponseType.ACCEPT);
 
         yield ask (dialog);
@@ -150,7 +150,7 @@ namespace Mauborgne.CloudUi {
     /** No Oculus Desktop account on this computer. */
     public async AccountChoice prompt_add_account (Gtk.Widget parent) {
         var dialog = message_dialog (parent,
-            _("Add your Oculus Desktop account"),
+            _("Add Your Oculus Desktop Account"),
             _("Add an Oculus Desktop account in Online Accounts, then sign in again to use it for Cloud Backup."),
             "dialog-password");
         dialog.add_button (_("Cancel"), Gtk.ResponseType.CANCEL);
@@ -170,7 +170,7 @@ namespace Mauborgne.CloudUi {
 
     public async SignInChoice prompt_sign_in (Gtk.Widget parent, bool expired) {
         var dialog = message_dialog (parent,
-            expired ? _("Your subscription has expired") : _("Sign in to Cloud Backup"),
+            expired ? _("Your Subscription Has Expired") : _("Sign In to Cloud Backup"),
             expired
                 ? _("Sign in again to keep using Cloud Backup, or renew your subscription.")
                 : _("Cloud Backup is a subscription service. Sign in with your account, or sign up to get started."),
@@ -193,7 +193,7 @@ namespace Mauborgne.CloudUi {
     /** "No subscription found" after a sign-in. True if the user wants to sign up. */
     public async bool prompt_no_subscription (Gtk.Widget parent) {
         var dialog = message_dialog (parent,
-            _("No subscription found"),
+            _("No Subscription Found"),
             _("This account doesn't have a Cloud Backup subscription yet. You can sign up for one now."),
             "dialog-information");
         dialog.add_button (_("Close"), Gtk.ResponseType.CANCEL);

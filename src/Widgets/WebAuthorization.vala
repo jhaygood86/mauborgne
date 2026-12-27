@@ -15,7 +15,7 @@ public class WebViewAuthorizationBrowser : Object, AuthorizationBrowser {
         // stops the navigation before anything connects.
         var redirect = "http://127.0.0.1:%d/callback".printf (FIRST_PORT + Random.int_range (0, PORT_COUNT));
 
-        var dialog = new WebPageDialog (_("Sign in to Cloud Backup"), build_url (redirect), redirect);
+        var dialog = new WebPageDialog (_("Sign In to Cloud Backup"), build_url (redirect), redirect);
 
         AuthorizationCallback? result = null;
         var finished = false;

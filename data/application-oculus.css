@@ -1,6 +1,7 @@
 /*
  * Peach State Technologies brand on Granite: forest green, peach and cream over the Oculus style.
- * The app is light only. Widgets, spacing and shapes stay the system's.
+ * This is the light style; application-oculus-dark.css goes over it in the dark one. Widgets, spacing and shapes
+ * stay the system's.
  */
 
 @define-color accent_color #2B5233;
@@ -18,9 +19,9 @@ window:not(.oculus-brand) headerbar {
 button.suggested,
 menubutton.suggested > button {
     /* the stylesheet's top highlight, over the peach: the border and bevel stay its own */
-    background-image: linear-gradient(to bottom, alpha(#FFFFFF, 0.25), alpha(#FFFFFF, 0)),
-                      linear-gradient(135deg, #FF9C66, #B8490D);
-    color: #FFFFFF;
+    background-image: linear-gradient(to bottom, alpha(#FFFFFF, 0.2), alpha(#FFFFFF, 0)),
+                      linear-gradient(135deg, #FFAD7D, #EC7A3F);
+    color: #17301D;
 }
 
 /* Sidebar: dark green with light text */
@@ -52,18 +53,18 @@ menubutton.suggested > button {
     -gtk-icon-shadow: none;
 }
 
-/* white on peach, not the sidebar's light green */
+/* dark green on peach (at least 5:1), not the sidebar's light green */
 .pst-sidebar menubutton.suggested > button,
 .pst-sidebar menubutton.suggested > button label,
 .pst-sidebar menubutton.suggested > button image {
-    color: #FFFFFF;
+    color: #17301D;
 }
 
 /* the action bar's hover wash would otherwise replace the peach */
 .pst-sidebar actionbar menubutton.suggested > button:hover {
     background-color: transparent;
     background-image: linear-gradient(to bottom, alpha(#FFFFFF, 0.25), alpha(#FFFFFF, 0)),
-                      linear-gradient(135deg, #FFAC7E, #C9551A);
+                      linear-gradient(135deg, #FFBD95, #F28A52);
 }
 
 .pst-sidebar row:selected,
@@ -76,7 +77,7 @@ menubutton.suggested > button {
 }
 
 .pst-sidebar .pst-sync-status {
-    color: #5A9F63;
+    color: #8CC794;
     font-size: smaller;
 }
 
@@ -97,8 +98,10 @@ menubutton.suggested > button {
     padding: 20px 10px 0;
 }
 
+/* white around the QR code, its quiet zone */
 .export-window {
     background-color: #FFFFFF;
+    padding: 16px;
 }
 
 /* elementary paints action bars itself; this one is part of the dark sidebar */

@@ -1,6 +1,7 @@
 /*
  * Peach State Technologies brand theme, shared with the Windows and Android
- * apps: forest green, peach and cream. The app is light only.
+ * apps: forest green, peach and cream. This is the light style; application-dark.css
+ * goes over it in the dark one.
  */
 
 /* libadwaita palette */
@@ -26,20 +27,21 @@
 @define-color popover_fg_color #23241F;
 
 /* Primary call to action: the peach gradient button */
-.pst-primary,
+menubutton.pst-primary > button,
 button.suggested-action {
-    background-image: linear-gradient(135deg, #FF9C66, #B8490D);
-    background-color: #FF9C66;
-    color: #FFFFFF;
+    /* dark green on peach is at least 5:1; white on it was not readable */
+    background-image: linear-gradient(135deg, #FFAD7D, #EC7A3F);
+    background-color: #FFAD7D;
+    color: #17301D;
     font-weight: 600;
     border: none;
     border-radius: 14px;
     padding: 11px 20px;
 }
 
-.pst-primary:hover,
+menubutton.pst-primary > button:hover,
 button.suggested-action:hover {
-    background-image: linear-gradient(135deg, #FFB07E, #C85A1C);
+    background-image: linear-gradient(135deg, #FFBD95, #F28A52);
 }
 
 .pst-secondary {
@@ -135,7 +137,7 @@ button.suggested-action:hover {
 }
 
 .pst-sidebar .pst-sync-status {
-    color: #5A9F63;
+    color: #8CC794;
     font-size: 11px;
 }
 
@@ -204,6 +206,8 @@ progressbar progress {
     box-shadow: none;
 }
 
+/* white around the QR code, its quiet zone */
 .export-window {
     background-color: #FFFFFF;
+    padding: 16px;
 }

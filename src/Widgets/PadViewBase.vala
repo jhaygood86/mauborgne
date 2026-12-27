@@ -11,6 +11,7 @@ public abstract class PadViewBase : Gtk.Box {
 
     public signal void code_retrieved ();
     public signal void delete_requested (OneTimePad pad);
+    public signal void undo_delete_requested ();
     public signal void save_requested (OneTimePad pad);
 
     public signal void export_pad_as_aegis (OneTimePad pad);

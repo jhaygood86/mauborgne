@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: io.github.jhaygood86.mauborgne\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 21:16-0500\n"
+"POT-Creation-Date: 2026-12-26 21:22-0500\n"
 "PO-Revision-Date: 2021-11-15 10:50+0000\n"
 "Last-Translator: inkhorn <inkhorn@hostux.ninja>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/"
@@ -31,7 +31,7 @@ msgid "Create Cloud Password"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:121
-msgid "Nothing to back up"
+msgid "Nothing to Back Up"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:121
@@ -43,7 +43,7 @@ msgid "Encrypting and uploading…"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:146
-msgid "Backed up"
+msgid "Backed Up"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:147
@@ -60,7 +60,7 @@ msgid "Downloading and decrypting…"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:171
-msgid "Older backup"
+msgid "Older Backup"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:172
@@ -122,8 +122,9 @@ msgid "Changing password…"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:269
-msgid "Password changed"
-msgstr ""
+#, fuzzy
+msgid "Password Changed"
+msgstr "Senha necessária"
 
 #: src/CloudBackup/CloudBackupFlow.vala:270
 msgid ""
@@ -132,7 +133,7 @@ msgid ""
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:275
-msgid "Delete cloud backup?"
+msgid "Delete Cloud Backup?"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:276
@@ -142,8 +143,8 @@ msgid ""
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:277
-#: src/CloudBackup/CloudBackupFlow.vala:281 src/Generic/OneTimePadView.vala:100
-#: src/Oculus/OneTimePadView.vala:62 src/Oculus/OneTimePadView.vala:147
+#: src/CloudBackup/CloudBackupFlow.vala:281 src/Generic/OneTimePadView.vala:94
+#: src/Oculus/OneTimePadView.vala:68
 msgid "Delete"
 msgstr "Excluir"
 
@@ -165,7 +166,7 @@ msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:313
 #: src/Oculus/OculusRegistrationDialog.vala:14
-msgid "Sign up for Cloud Backup"
+msgid "Sign Up for Cloud Backup"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:372
@@ -179,7 +180,7 @@ msgid ""
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:392
-msgid "Can't sign in right now"
+msgid "Can’t Sign In Right Now"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:392
@@ -187,17 +188,17 @@ msgid "Please try again later."
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:394
-msgid "No Cloud Backup license"
+msgid "No Cloud Backup License"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:396
 #: src/CloudBackup/CloudBackupFlow.vala:450
-msgid "Sign-in failed"
+msgid "Sign-In Failed"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:396
 #: src/CloudBackup/CloudBackupFlow.vala:450
-msgid "We couldn't complete sign-in. Please try again."
+msgid "We couldn’t complete sign-in. Please try again."
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:403
@@ -256,7 +257,7 @@ msgid "%s, %s and %s"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:554
-msgid "Wrong cloud password"
+msgid "Wrong Cloud Password"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:555
@@ -264,7 +265,7 @@ msgid "That cloud password is incorrect."
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:557
-msgid "No cloud backup"
+msgid "No Cloud Backup"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:558
@@ -272,7 +273,7 @@ msgid "You haven't set up Cloud Backup yet. Back up first."
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:560
-msgid "No backup found"
+msgid "No Backup Found"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:561
@@ -378,77 +379,134 @@ msgstr ""
 msgid "Sync failed — will retry"
 msgstr ""
 
-#: src/Generic/MainWindow.vala:11 src/Generic/MainWindow.vala:37
-#: src/Oculus/MainWindow.vala:47 src/Oculus/MainWindow.vala:68
+#: src/Generic/MainWindow.vala:11 src/Generic/MainWindow.vala:39
+#: src/Generic/MainWindow.vala:151 src/Generic/MainWindow.vala:172
+#: src/Generic/MainWindow.vala:252 src/Oculus/MainWindow.vala:49
+#: src/Oculus/MainWindow.vala:72 src/Oculus/MainWindow.vala:163
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:6
 #: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:6
 #: data/io.github.jhaygood86.mauborgne.desktop.in:2
 msgid "Mauborgne"
 msgstr "Mauborgne"
 
-#: src/Generic/MainWindow.vala:61 src/Oculus/MainWindow.vala:102
-msgid "Add Passcode…"
-msgstr "Adicionar Chave de uso único…"
+#: src/Generic/MainWindow.vala:48 src/Generic/ApprovalDialog.vala:60
+#: src/Oculus/ApprovalDialog.vala:78
+msgid "Connected Apps"
+msgstr ""
 
-#: src/Generic/MainWindow.vala:76 src/Oculus/MainWindow.vala:112
+#: src/Generic/MainWindow.vala:50 src/Generic/MainWindow.vala:241
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+#: src/Generic/MainWindow.vala:51
+#, fuzzy
+msgid "About Mauborgne"
+msgstr "Mauborgne"
+
+#: src/Generic/MainWindow.vala:56 src/Generic/MainWindow.vala:240
+msgid "Main Menu"
+msgstr ""
+
+#: src/Generic/MainWindow.vala:74 src/Oculus/MainWindow.vala:99
+#: src/Generic/OneTimePadView.vala:30 src/Oculus/OneTimePadView.vala:30
+#, fuzzy
+msgid "Add Passcode From QR Code Image…"
+msgstr "Adicionar Chave de uso único via imagem com código QR"
+
+#. add_welcome_row (welcome_list, "screenshot", _("Add Passcode From Screenshot"),
+#. _("Add a passcode using a screenshot of a QR code"));
+#: src/Generic/MainWindow.vala:75 src/Oculus/MainWindow.vala:100
+#: src/Generic/OneTimePadView.vala:27 src/Oculus/OneTimePadView.vala:27
+msgid "Import From Aegis Vault…"
+msgstr ""
+
+#: src/Generic/MainWindow.vala:76 src/Oculus/MainWindow.vala:101
+#: src/Generic/OneTimePadView.vala:33 src/Oculus/OneTimePadView.vala:33
+#, fuzzy
+msgid "Add Passcode From Setup Key…"
+msgstr "Adicionar Chave de uso único JSON do Aegis"
+
+#: src/Generic/MainWindow.vala:80
+msgid "Add Passcode"
+msgstr "Adicionar Chave de uso único"
+
+#: src/Generic/MainWindow.vala:96 src/Oculus/MainWindow.vala:116
 msgid "Cloud Backup…"
 msgstr ""
 
-#: src/Generic/MainWindow.vala:104 src/Oculus/MainWindow.vala:122
-msgid "Connected Apps…"
+#: src/Generic/MainWindow.vala:173 src/Widgets/PadViewBase.vala:40
+msgid "Passcode"
+msgstr "Chave de uso único"
+
+#: src/Generic/MainWindow.vala:236
+msgid "General"
 msgstr ""
 
-#: src/Generic/MainWindow.vala:190
-msgid "Add Passcode"
-msgstr ""
-
-#: src/Generic/MainWindow.vala:193 src/Generic/MainWindow.vala:331
-#: src/Oculus/RenameDialog.vala:22 src/Generic/CloudDialogs.vala:18
-#: src/Oculus/CloudDialogs.vala:45 src/Oculus/CloudDialogs.vala:126
-#: src/Oculus/CloudDialogs.vala:156 src/Generic/EditDialog.vala:42
-#: src/Oculus/EditDialog.vala:39 src/Generic/OneTimePadView.vala:72
-#: src/Generic/PasswordPromptDialog.vala:58
-#: src/Oculus/PasswordPromptDialog.vala:59 src/Generic/SetupKeyDialog.vala:35
-#: src/Oculus/SetupKeyDialog.vala:33 src/Credentials/Prompts.vala:130
-msgid "Cancel"
-msgstr "Cancelar"
-
-#. dialog.add_response ("screenshot", _("Add Passcode From Screenshot"));
-#: src/Generic/MainWindow.vala:195 src/Oculus/MainWindow.vala:96
-#: src/Generic/OneTimePadView.vala:29 src/Oculus/OneTimePadView.vala:29
-msgid "Add Passcode From QR Code Image File"
-msgstr "Adicionar Chave de uso único via imagem com código QR"
-
-#: src/Generic/MainWindow.vala:196 src/Oculus/MainWindow.vala:97
-msgid "Add Passcode(s) From Aegis Encrypted JSON"
-msgstr "Adicionar Chave(s) JSON Criptografada(s) do Aegis"
-
-#: src/Generic/MainWindow.vala:197 src/Oculus/MainWindow.vala:98
-#: src/Generic/OneTimePadView.vala:32 src/Oculus/OneTimePadView.vala:32
-#: src/Generic/SetupKeyDialog.vala:10 src/Oculus/SetupKeyDialog.vala:10
+#: src/Generic/MainWindow.vala:237 src/Generic/SetupKeyDialog.vala:10
+#: src/Oculus/SetupKeyDialog.vala:10
 msgid "Add Passcode From Setup Key"
 msgstr ""
 
-#: src/Generic/MainWindow.vala:237 src/Oculus/MainWindow.vala:241
+#: src/Generic/MainWindow.vala:238
+#, fuzzy
+msgid "Copy Code"
+msgstr "Copiar"
+
+#: src/Generic/MainWindow.vala:239
+#, fuzzy
+msgid "Edit Passcode"
+msgstr "Chave de uso único"
+
+#: src/Generic/MainWindow.vala:242
+msgid "Close Window"
+msgstr ""
+
+#: src/Generic/MainWindow.vala:243
+msgid "Quit"
+msgstr ""
+
+#: src/Generic/MainWindow.vala:283 src/Oculus/MainWindow.vala:265
 msgid "Time-based Passcodes"
 msgstr "Chaves de uso único baseados em tempo"
 
-#: src/Generic/MainWindow.vala:238 src/Oculus/MainWindow.vala:242
+#: src/Generic/MainWindow.vala:284 src/Oculus/MainWindow.vala:266
 msgid "Counter-based Passcodes"
 msgstr "Chaves de uso único baseados em contador"
 
-#: src/Generic/MainWindow.vala:309 src/Generic/MainWindow.vala:332
+#: src/Generic/MainWindow.vala:364 src/Generic/MainWindow.vala:387
 #: src/Oculus/RenameDialog.vala:23
 msgid "Rename"
 msgstr ""
 
-#: src/Generic/MainWindow.vala:326 src/Oculus/RenameDialog.vala:14
-#: src/Oculus/RenameDialog.vala:20
+#: src/Generic/MainWindow.vala:381 src/Oculus/RenameDialog.vala:14
 msgid "Rename Issuer"
 msgstr ""
 
+#: src/Generic/MainWindow.vala:386 src/Oculus/RenameDialog.vala:22
+#: src/Generic/CloudDialogs.vala:18 src/Oculus/CloudDialogs.vala:45
+#: src/Oculus/CloudDialogs.vala:126 src/Oculus/CloudDialogs.vala:156
+#: src/Generic/EditDialog.vala:42 src/Oculus/EditDialog.vala:39
+#: src/Generic/PasswordPromptDialog.vala:58
+#: src/Oculus/PasswordPromptDialog.vala:59 src/Generic/SetupKeyDialog.vala:37
+#: src/Oculus/SetupKeyDialog.vala:42 src/Credentials/Prompts.vala:130
+msgid "Cancel"
+msgstr "Cancelar"
+
 #: src/Oculus/MainWindow.vala:27
 msgid "Rename…"
+msgstr ""
+
+#: src/Oculus/MainWindow.vala:105
+msgid "Add Passcode…"
+msgstr "Adicionar Chave de uso único…"
+
+#: src/Oculus/MainWindow.vala:127
+msgid "Connected Apps…"
+msgstr ""
+
+#: src/Oculus/RenameDialog.vala:20 src/Generic/SetupKeyDialog.vala:14
+#: src/Oculus/SetupKeyDialog.vala:28
+msgid "Issuer Name"
 msgstr ""
 
 #: src/OneTimePad.vala:203
@@ -464,22 +522,24 @@ msgid "Save Aegis Vault JSON"
 msgstr ""
 
 #: src/Services/AegisManager.vala:26
-msgid "Unable to lock vault. Please try a different password"
-msgstr "Não é possível bloquear o cofre. Por favor, tente uma senha diferente"
+msgid "The password didn’t unlock the vault. Try another one."
+msgstr ""
 
-#: src/Generic/CloudDialogs.vala:8 src/Oculus/CloudDialogs.vala:36
-msgid "OK"
+#: src/Generic/CloudDialogs.vala:8 src/Generic/CloudDialogs.vala:102
+#: src/Oculus/CloudDialogs.vala:36 src/Oculus/CloudDialogs.vala:199
+#: src/Oculus/ExportWindow.vala:13 src/Oculus/ApprovalDialog.vala:82
+msgid "Close"
 msgstr ""
 
 #: src/Generic/CloudDialogs.vala:76 src/Oculus/CloudDialogs.vala:173
-msgid "Your subscription has expired"
+msgid "Your Subscription Has Expired"
 msgstr ""
 
 #. The CRM accepts any loopback port, so this address needs no registration; the web view
 #. stops the navigation before anything connects.
 #: src/Generic/CloudDialogs.vala:76 src/Oculus/CloudDialogs.vala:173
 #: src/Widgets/WebAuthorization.vala:18
-msgid "Sign in to Cloud Backup"
+msgid "Sign In to Cloud Backup"
 msgstr ""
 
 #: src/Generic/CloudDialogs.vala:78 src/Oculus/CloudDialogs.vala:175
@@ -510,18 +570,13 @@ msgid "Sign In…"
 msgstr ""
 
 #: src/Generic/CloudDialogs.vala:100 src/Oculus/CloudDialogs.vala:196
-msgid "No subscription found"
+msgid "No Subscription Found"
 msgstr ""
 
 #: src/Generic/CloudDialogs.vala:101 src/Oculus/CloudDialogs.vala:197
 msgid ""
 "This account doesn't have a Cloud Backup subscription yet. You can sign up "
 "for one now."
-msgstr ""
-
-#: src/Generic/CloudDialogs.vala:102 src/Oculus/CloudDialogs.vala:199
-#: src/Oculus/ExportWindow.vala:15 src/Oculus/ApprovalDialog.vala:82
-msgid "Close"
 msgstr ""
 
 #: src/Generic/CloudDialogs.vala:125 src/Oculus/CloudDialogs.vala:220
@@ -607,7 +662,7 @@ msgid "If you forget the cloud password, the backup cannot be recovered."
 msgstr ""
 
 #: src/Oculus/CloudDialogs.vala:153
-msgid "Add your Oculus Desktop account"
+msgid "Add Your Oculus Desktop Account"
 msgstr ""
 
 #: src/Oculus/CloudDialogs.vala:154
@@ -650,7 +705,7 @@ msgid "Passwords need to match"
 msgstr ""
 
 #: src/Generic/EditDialog.vala:16 src/Oculus/EditDialog.vala:16
-#: src/Generic/OneTimePadView.vala:111 src/Oculus/OneTimePadView.vala:66
+#: src/Generic/OneTimePadView.vala:102 src/Oculus/OneTimePadView.vala:72
 msgid "Edit"
 msgstr "Editar"
 
@@ -660,7 +715,7 @@ msgid "Account Name"
 msgstr ""
 
 #: src/Generic/EditDialog.vala:25 src/Oculus/EditDialog.vala:30
-#: src/Generic/SetupKeyDialog.vala:26 src/Oculus/SetupKeyDialog.vala:31
+#: src/Generic/SetupKeyDialog.vala:26 src/Oculus/SetupKeyDialog.vala:40
 msgid "Note"
 msgstr ""
 
@@ -669,7 +724,7 @@ msgid "Counter"
 msgstr ""
 
 #: src/Generic/EditDialog.vala:44 src/Oculus/EditDialog.vala:40
-#: src/Generic/SetupKeyDialog.vala:37 src/Oculus/SetupKeyDialog.vala:34
+#: src/Generic/SetupKeyDialog.vala:39 src/Oculus/SetupKeyDialog.vala:43
 #: src/Credentials/Prompts.vala:118
 msgid "Save"
 msgstr ""
@@ -679,70 +734,63 @@ msgstr ""
 msgid "Export: %s"
 msgstr ""
 
-#. add_welcome_row (welcome_list, "screenshot", _("Add Passcode From Screenshot"),
-#. _("Add a passcode using a screenshot of a QR code"));
-#: src/Generic/OneTimePadView.vala:26 src/Oculus/OneTimePadView.vala:26
-msgid "Add Passcode From Aegis JSON"
-msgstr "Adicionar Chave de uso único JSON do Aegis"
-
-#: src/Generic/OneTimePadView.vala:27 src/Oculus/OneTimePadView.vala:27
+#: src/Generic/OneTimePadView.vala:28 src/Oculus/OneTimePadView.vala:28
 msgid "Add a passcode using an export of an Aegis encrypted JSON vault file"
 msgstr ""
 "Adicionar uma Chave de uso único via uma exportação de um arquivo JSON de "
 "cofre do Aegis"
 
-#: src/Generic/OneTimePadView.vala:30 src/Oculus/OneTimePadView.vala:30
+#: src/Generic/OneTimePadView.vala:31 src/Oculus/OneTimePadView.vala:31
 msgid "Add a passcode using an image file that contains a QR Code"
 msgstr ""
 "Adicionar uma Chave de uso único via arquivo de imagem que contém um código "
 "QR"
 
-#: src/Generic/OneTimePadView.vala:33 src/Oculus/OneTimePadView.vala:33
+#: src/Generic/OneTimePadView.vala:34 src/Oculus/OneTimePadView.vala:34
 msgid "Add a passcode using a setup key"
 msgstr ""
 
-#: src/Generic/OneTimePadView.vala:38 src/Oculus/OneTimePadView.vala:22
+#: src/Generic/OneTimePadView.vala:39 src/Oculus/OneTimePadView.vala:23
 msgid "Add a Passcode"
 msgstr "Adicionar uma Chave de uso único"
 
-#: src/Generic/OneTimePadView.vala:39 src/Oculus/OneTimePadView.vala:23
+#: src/Generic/OneTimePadView.vala:40 src/Oculus/OneTimePadView.vala:24
 msgid "Add a passcode from a provider"
 msgstr "Adicionar uma Chave de uso único do provedor"
 
-#: src/Generic/OneTimePadView.vala:54 src/Oculus/OneTimePadView.vala:51
+#: src/Generic/OneTimePadView.vala:60 src/Oculus/OneTimePadView.vala:57
 msgid "Copy"
 msgstr "Copiar"
 
-#. A dialog rather than a popover: the popover stayed visible on screen after closing under WSLg
-#: src/Generic/OneTimePadView.vala:65 src/Generic/OneTimePadView.vala:69
-#: src/Oculus/OneTimePadView.vala:57
+#: src/Generic/OneTimePadView.vala:68 src/Oculus/OneTimePadView.vala:113
+msgid "Export as QR Code…"
+msgstr "Exportar como código QR…"
+
+#: src/Generic/OneTimePadView.vala:69 src/Oculus/OneTimePadView.vala:114
+#, fuzzy
+msgid "Export This Passcode to Aegis…"
+msgstr "Exportar esta Chave como JSON de cofre do Aegis"
+
+#: src/Generic/OneTimePadView.vala:70 src/Oculus/OneTimePadView.vala:115
+#, fuzzy
+msgid "Export All Passcodes to Aegis…"
+msgstr "Exportar todas as Chaves como JSON de cofre do Aegis"
+
+#: src/Generic/OneTimePadView.vala:74 src/Oculus/OneTimePadView.vala:63
 msgid "Export"
 msgstr "Exportar"
 
-#: src/Generic/OneTimePadView.vala:73 src/Oculus/OneTimePadView.vala:107
-msgid "Export as QR Code"
-msgstr "Exportar como código QR"
-
-#: src/Generic/OneTimePadView.vala:74 src/Oculus/OneTimePadView.vala:108
-msgid "Export this passcode as Aegis Vault JSON"
-msgstr "Exportar esta Chave como JSON de cofre do Aegis"
-
-#: src/Generic/OneTimePadView.vala:75 src/Oculus/OneTimePadView.vala:109
-msgid "Export all passcodes as Aegis Vault JSON"
-msgstr "Exportar todas as Chaves como JSON de cofre do Aegis"
-
-#: src/Oculus/OneTimePadView.vala:41
+#: src/Generic/OneTimePadView.vala:120 src/Oculus/OneTimePadView.vala:42
 msgid "Code copied"
 msgstr ""
 
-#: src/Oculus/OneTimePadView.vala:145
-#, fuzzy, c-format
-msgid "Delete %s?"
-msgstr "Excluir"
+#: src/Generic/OneTimePadView.vala:147 src/Oculus/OneTimePadView.vala:49
+#, fuzzy
+msgid "Passcode deleted"
+msgstr "Chave de uso único"
 
-#: src/Oculus/OneTimePadView.vala:146
-msgid ""
-"Its codes can't be generated again unless you have the setup key or a backup."
+#: src/Generic/OneTimePadView.vala:148 src/Oculus/OneTimePadView.vala:50
+msgid "Undo"
 msgstr ""
 
 #: src/Widgets/PasswordDialog.vala:5
@@ -762,27 +810,53 @@ msgstr "Desbloquear"
 msgid "Password"
 msgstr "Senha"
 
-#: src/Generic/SetupKeyDialog.vala:14 src/Oculus/SetupKeyDialog.vala:28
-msgid "Issuer Name"
-msgstr ""
-
 #: src/Generic/SetupKeyDialog.vala:22 src/Oculus/SetupKeyDialog.vala:30
 msgid "Setup Key"
+msgstr ""
+
+#: src/Generic/SetupKeyDialog.vala:30 src/Oculus/SetupKeyDialog.vala:32
+msgid "Letters A–Z and digits 2–7, as your provider shows it"
 msgstr ""
 
 #: src/Services/PadImport.vala:18
 msgid "Open Aegis Vault File"
 msgstr ""
 
-#: src/Services/PadImport.vala:42
+#: src/Services/PadImport.vala:32
+msgid "Couldn’t Import the Vault"
+msgstr ""
+
+#: src/Services/PadImport.vala:33
+msgid "The file could not be read. Choose a JSON vault exported by Aegis."
+msgstr ""
+
+#: src/Services/PadImport.vala:53
+msgid "Some Passcodes Weren’t Imported"
+msgstr ""
+
+#: src/Services/PadImport.vala:54
+#, c-format
+msgid "%d entry in the vault is of a kind Mauborgne can’t use."
+msgid_plural "%d entries in the vault are of a kind Mauborgne can’t use."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Services/PadImport.vala:60
 msgid "Open QR Code Image File"
 msgstr ""
 
-#: src/Widgets/PadViewBase.vala:39
-msgid "Passcode"
-msgstr "Chave de uso único"
+#: src/Services/PadImport.vala:84
+#, fuzzy
+msgid "Couldn’t Add the Passcode"
+msgstr "Adicionar uma Chave de uso único"
 
-#: src/Widgets/PadViewBase.vala:173
+#: src/Services/PadImport.vala:85
+msgid ""
+"No passcode QR code was found in the image. Choose a sharp picture of the "
+"whole code."
+msgstr ""
+
+#: src/Widgets/PadViewBase.vala:174
 #, c-format
 msgid "Code changes in %d second"
 msgid_plural "Code changes in %d seconds"
@@ -791,7 +865,6 @@ msgstr[1] ""
 
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:7
 #: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:7
-#: data/io.github.jhaygood86.mauborgne.desktop.in:3
 msgid "2FA OTP Code Generator"
 msgstr "Gerador de código OTP 2FA"
 
@@ -1000,9 +1073,17 @@ msgstr ""
 msgid "Passwords and passkeys for other apps, with your permission"
 msgstr ""
 
+#: data/io.github.jhaygood86.mauborgne.desktop.in:3
+#, fuzzy
+msgid "Passcode Generator"
+msgstr "Gerador de código OTP 2FA"
+
 #: data/io.github.jhaygood86.mauborgne.desktop.in:4
-msgid "Generates OTP Codes for use with 2FA environments"
-msgstr "Gera códigos OTP para uso em ambientes 2FA"
+#, fuzzy
+msgid "Generate one-time codes for two-factor sign-ins"
+msgstr ""
+"Importar Chaves OTP a partir de códigos QR e gerar códigos OTP para logins "
+"seguros via 2FA"
 
 #: data/io.github.jhaygood86.mauborgne.desktop.in:10
 msgid "Mauborgne;2FA;OTP;"
@@ -1180,13 +1261,23 @@ msgstr ""
 msgid "Refused"
 msgstr ""
 
-#: src/Generic/ApprovalDialog.vala:60 src/Oculus/ApprovalDialog.vala:78
-msgid "Connected Apps"
-msgstr ""
-
 #: src/Oculus/ApprovalDialog.vala:15
 msgid "Permission Request"
 msgstr ""
+
+#~ msgid "Add Passcode(s) From Aegis Encrypted JSON"
+#~ msgstr "Adicionar Chave(s) JSON Criptografada(s) do Aegis"
+
+#~ msgid "Unable to lock vault. Please try a different password"
+#~ msgstr ""
+#~ "Não é possível bloquear o cofre. Por favor, tente uma senha diferente"
+
+#, fuzzy, c-format
+#~ msgid "Delete %s?"
+#~ msgstr "Excluir"
+
+#~ msgid "Generates OTP Codes for use with 2FA environments"
+#~ msgstr "Gera códigos OTP para uso em ambientes 2FA"
 
 #~ msgid "Add Pad From Screenshot"
 #~ msgstr "Adicionar Chave de captura da tela"

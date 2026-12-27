@@ -26,7 +26,9 @@ public class SetupKeyDialog : Adw.Dialog {
             title = _("Note")
         };
 
-        var group = new Adw.PreferencesGroup ();
+        var group = new Adw.PreferencesGroup () {
+            description = _("Letters A–Z and digits 2–7, as your provider shows it")
+        };
         group.add (issuer_name_entry);
         group.add (account_name_entry);
         group.add (setup_key_entry);
@@ -60,12 +62,19 @@ public class SetupKeyDialog : Adw.Dialog {
         child = toolbar_view;
         default_widget = save_button;
 
+        // Save waits for something that can work
+        Gtk.Widget save = save_button;
+        save.sensitive = false;
+        account_name_entry.changed.connect (() => update (save));
+        issuer_name_entry.changed.connect (() => update (save));
+        setup_key_entry.changed.connect (() => update (save));
+
         cancel_button.clicked.connect (() => {
             close ();
         });
 
         save_button.clicked.connect (() => {
-            string secret_key = setup_key_entry.text.replace(" ","");
+            string secret_key = Mauborgne.SetupKey.normalize (setup_key_entry.text);
 
             string issuer_name = issuer_name_entry.text;
             string account_name = account_name_entry.text;
@@ -76,5 +85,10 @@ public class SetupKeyDialog : Adw.Dialog {
 
             close ();
         });
+    }
+
+    private void update (Gtk.Widget save) {
+        save.sensitive = (issuer_name_entry.text.strip () != "" || account_name_entry.text.strip () != "")
+            && Mauborgne.SetupKey.is_valid (setup_key_entry.text);
     }
 }

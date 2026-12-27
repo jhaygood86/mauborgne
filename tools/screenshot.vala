@@ -216,6 +216,16 @@ namespace Screenshot {
             window.set_size_request (width, height);
 
             Timeout.add (SETTLE_MS / 2, () => {
+                // MAUBORGNE_SHOT_DARK pictures the dark style; set once the window is up, after the desktop's
+                // (absent) preference has been read
+                if (Environment.get_variable ("MAUBORGNE_SHOT_DARK") != null) {
+#if OCULUS
+                    Gtk.Settings.get_default ().gtk_interface_color_scheme = Gtk.InterfaceColorScheme.DARK;
+#else
+                    Adw.StyleManager.get_default ().color_scheme = Adw.ColorScheme.FORCE_DARK;
+#endif
+                }
+
                 select_pad (window, "GitHub");
 
                 return Source.REMOVE;

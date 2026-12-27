@@ -9,12 +9,12 @@ public class IssuerGroup : Object {
     }
 
     /** The library's passcodes of one type, by issuer, in the library's order. */
-    public static Gee.List<IssuerGroup> of (OneTimePadLibrary library, OneTimePadType type) {
+    public static Gee.List<IssuerGroup> of (OneTimePadLibrary library, OneTimePadType type, string hidden = "") {
         var groups = new Gee.ArrayList<IssuerGroup> ();
         var by_issuer = new Gee.HashMap<string, IssuerGroup> ();
 
         foreach (var pad in library.get_set ()) {
-            if (pad.pad_type != type) {
+            if (pad.pad_type != type || pad.identity == hidden) {
                 continue;
             }
 

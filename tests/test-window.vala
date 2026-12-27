@@ -11,6 +11,9 @@ namespace WindowTests {
         Test.add_func ("/ui/window_import", test_import);
         Test.add_func ("/ui/window_approvals", test_approvals);
         Test.add_func ("/ui/window_connected_apps", test_connected_apps);
+        Test.add_func ("/ui/window_setup_key", test_setup_key);
+        Test.add_func ("/ui/window_undo_delete", test_undo_delete);
+        Test.add_func ("/ui/window_dark_style", test_dark_style);
     }
 
     private bool ready () {
@@ -152,6 +155,8 @@ namespace WindowTests {
         close_dialogs (window);
         window.activate_action ("rename-issuer", new Variant.string ("GitHub"));
         close_dialogs (window);
+        window.activate_action ("toggle-sidebar", null);
+        window.activate_action ("toggle-sidebar", null);
 #else
         foreach (var widget in all) {
             var row = widget as Gtk.ListBoxRow;
@@ -165,12 +170,18 @@ namespace WindowTests {
         foreach (var widget in all) {
             var button = widget as Gtk.Button;
 
-            // rename an issuer, and add a passcode; Cloud Backup would reach for the network
-            if (button != null && (button.tooltip_text == "Rename" || button.has_css_class ("pst-primary"))) {
+            // rename an issuer; Cloud Backup would reach for the network
+            if (button != null && button.tooltip_text == "Rename") {
                 button.clicked ();
                 spin (50);
                 close_dialogs (window);
             }
+        }
+
+        foreach (var name in new string[] { "copy-code", "edit-passcode", "add-setup-key", "keyboard-shortcuts", "about" }) {
+            window.activate_action (name, null);
+            spin (50);
+            close_dialogs (window);
         }
 #endif
 
@@ -294,7 +305,7 @@ namespace WindowTests {
             assert_cmpstr (Mauborgne.PadImport.read_qr_code (File.new_for_path (picture)), CompareOperator.EQ, URI);
 
             var waiter = new TestSupport.Waiter ();
-            Mauborgne.PadImport.from_qr_code_file.begin (File.new_for_path (picture), (obj, res) => waiter.done ());
+            Mauborgne.PadImport.from_qr_code_file.begin (File.new_for_path (picture), null, (obj, res) => waiter.done ());
             waiter.wait ();
 
             var library = OneTimePadLibrary.get_default ();
@@ -325,13 +336,92 @@ namespace WindowTests {
             var before = library.get_set ().size;
             Test.expect_message (null, LogLevelFlags.LEVEL_WARNING, "*Could not add a passcode from the image*");
             var last = new TestSupport.Waiter ();
-            Mauborgne.PadImport.from_qr_code_file.begin (File.new_for_path (junk), (obj, res) => last.done ());
+            Mauborgne.PadImport.from_qr_code_file.begin (File.new_for_path (junk), null, (obj, res) => last.done ());
             last.wait ();
             Test.assert_expected_messages ();
             assert_cmpint (library.get_set ().size, CompareOperator.EQ, before);
+
+            var over = new Gtk.Window ();
+            over.present ();
+            Test.expect_message (null, LogLevelFlags.LEVEL_WARNING, "*Could not add a passcode from the image*");
+            Mauborgne.PadImport.from_qr_code_file.begin (File.new_for_path (junk), over);
+            spin (500);
+            Test.assert_expected_messages ();
+            close_dialogs (over);
+
+            var broken = Path.build_filename (dir, "broken.json");
+            FileUtils.set_contents (broken, "{");
+            Test.expect_message (null, LogLevelFlags.LEVEL_WARNING, "*Could not read the Aegis vault*");
+            Mauborgne.PadImport.from_aegis_file.begin (over, File.new_for_path (broken));
+            spin (500);
+            Test.assert_expected_messages ();
+            close_dialogs (over);
+            over.destroy ();
         } catch (Error e) {
             Test.message ("%s", e.message);
             Test.fail ();
+        }
+    }
+
+    private void test_setup_key () {
+        assert_true (Mauborgne.SetupKey.is_valid ("gezd gnbv-gy3t qojq"));
+        assert_true (Mauborgne.SetupKey.is_valid ("GEZDGNBVGY3TQOJQ======"));
+        assert_false (Mauborgne.SetupKey.is_valid ("ABC"));
+        assert_false (Mauborgne.SetupKey.is_valid ("not base32 at all 0189"));
+        assert_false (Mauborgne.SetupKey.is_valid (""));
+        assert_cmpstr (Mauborgne.SetupKey.normalize (" ab cd-ef "), CompareOperator.EQ, "ABCDEF");
+    }
+
+    private void test_undo_delete () {
+        if (!ready ()) {
+            return;
+        }
+
+        var library = OneTimePadLibrary.get_default ();
+        var first = add_pad (OneTimePadType.TOTP, "Undone", "first");
+        var second = add_pad (OneTimePadType.TOTP, "Undone", "second");
+        var pending = new Mauborgne.PendingDelete ();
+
+        // taken back: nothing is removed
+        pending.start (first);
+        assert_cmpstr (pending.hidden, CompareOperator.EQ, first.identity);
+
+        foreach (var group in IssuerGroup.of (library, OneTimePadType.TOTP, pending.hidden)) {
+            if (group.issuer == "Undone") {
+                assert_cmpint (group.pads.size, CompareOperator.EQ, 1);
+            }
+        }
+
+        pending.undo ();
+        assert_cmpstr (pending.hidden, CompareOperator.EQ, "");
+        assert_nonnull (library.get_pad ("Undone", "first"));
+
+        // a second deletion makes the first one final, and time does the same for the second
+        pending.start (first);
+        pending.start (second);
+        spin (500);
+        assert_null (library.get_pad ("Undone", "first"));
+        assert_nonnull (library.get_pad ("Undone", "second"));
+        spin ((Mauborgne.PendingDelete.SECONDS + 1) * 1000);
+        assert_null (library.get_pad ("Undone", "second"));
+        assert_null (pending.pad);
+    }
+
+    private void test_dark_style () {
+        if (!ready ()) {
+            return;
+        }
+
+        var display = Gdk.Display.get_default ();
+
+        foreach (var name in new string[] { "application-dark.css", "application-oculus-dark.css" }) {
+            var style = new Mauborgne.DarkStyle (display, "/io/github/jhaygood86/mauborgne/" + name,
+                                                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+            style.dark = true;
+            style.dark = true;
+            assert_true (style.dark);
+            style.dark = false;
+            assert_false (style.dark);
         }
     }
 

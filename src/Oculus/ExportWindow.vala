@@ -10,8 +10,6 @@ public class ExportWindow : Mauborgne.Dialog {
         title = _("Export: %s").printf (pad.account_name);
 
         var content = add_column ();
-        content.add_css_class ("export-window");
-
         add_button (_("Close"), Gtk.ResponseType.CLOSE);
         response.connect (() => close ());
 
@@ -42,6 +40,7 @@ public class ExportWindow : Mauborgne.Dialog {
                 margin_end = 15 * 4,
                 can_shrink = false
             };
+            picture.add_css_class ("export-window");
             content.append (picture);
         });
 

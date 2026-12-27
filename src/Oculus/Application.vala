@@ -13,6 +13,11 @@ public class MauborgneApp : Gtk.Application {
     }
 
     private CredentialHost? credentials = null;
+    private Mauborgne.DarkStyle dark_style;
+
+    private void update_style () {
+        dark_style.dark = Gtk.Settings.get_default ().gtk_interface_color_scheme == Gtk.InterfaceColorScheme.DARK;
+    }
 
     construct {
         // started by D-Bus for another app, stay a while for its next request
@@ -41,15 +46,6 @@ public class MauborgneApp : Gtk.Application {
 
         Granite.init ();
 
-        // the brand theme is light only, like the Windows and Android apps
-        var gtk_settings = Gtk.Settings.get_default ();
-        gtk_settings.gtk_interface_color_scheme = Gtk.InterfaceColorScheme.LIGHT;
-        gtk_settings.notify["gtk-interface-color-scheme"].connect (() => {
-            if (gtk_settings.gtk_interface_color_scheme != Gtk.InterfaceColorScheme.LIGHT) {
-                gtk_settings.gtk_interface_color_scheme = Gtk.InterfaceColorScheme.LIGHT;
-            }
-        });
-
         var display = Gdk.Display.get_default ();
 
         Gtk.IconTheme.get_for_display (display).add_resource_path ("/io/github/jhaygood86/mauborgne/");
@@ -60,8 +56,22 @@ public class MauborgneApp : Gtk.Application {
         // header bars' shading with it
         Gtk.StyleContext.add_provider_for_display (display, css_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
 
+        // Granite keeps this in step with the system's light or dark preference
+        dark_style = new Mauborgne.DarkStyle (display, "/io/github/jhaygood86/mauborgne/application-oculus-dark.css",
+                                              Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
+        var gtk_settings = Gtk.Settings.get_default ();
+        gtk_settings.notify["gtk-interface-color-scheme"].connect (update_style);
+        update_style ();
+
         var quit_action = new SimpleAction ("quit", null);
-        quit_action.activate.connect (() => quit ());
+        // closing the windows first lets them finish what they were doing
+        quit_action.activate.connect (() => {
+            foreach (var window in get_windows ().copy ()) {
+                window.close ();
+            }
+
+            quit ();
+        });
         add_action (quit_action);
 
         set_accels_for_action ("app.quit", { "<Control>q" });
