@@ -23,6 +23,12 @@
 
 ## Installing
 
+On [Oculus Desktop](https://oculusdesktop.com), get the Oculus edition from the Oculus Apps source:
+
+[![Install now on Oculus Desktop](docs/images/install-on-oculus-dark.svg)](https://oculusdesktop.com/get/io.github.jhaygood86.mauborgne/)
+
+Everywhere else, install the Generic edition from Mauborgne's Flatpak repository.
+
 Mauborgne is distributed as a Flatpak from its own repository: the application is stored as OCI images in
 the GitHub Container Registry and a small index is served from GitHub Pages (published with
 [AetherPak](https://github.com/aetherpak/actions)). Add the remote once, then install:
