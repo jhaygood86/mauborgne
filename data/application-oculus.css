@@ -133,12 +133,13 @@ window paned headerbar {
     box-shadow: none;
 }
 
-/* the divider belongs to the sidebar, header to foot. One pixel wide: GTK still lets it be grabbed around that. */
+/* a faint line between the panes, header to foot: the sidebar's green, a little lighter. One pixel wide: GTK still
+ * lets it be grabbed around that. */
 paned.horizontal > separator {
     min-width: 1px;
     margin: 0;
     padding: 0;
-    background-color: #17301D;
+    background-color: #2E4433;
     background-image: none;
     box-shadow: none;
     border: none;
