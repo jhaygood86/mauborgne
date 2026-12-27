@@ -1,0 +1,477 @@
+/* The main window, the application and getting passcodes in and out, in both builds. */
+namespace WindowTests {
+
+    private const string URI = "otpauth://totp/Imported:from-a-picture?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Imported";
+
+    public void register () {
+        Test.add_func ("/ui/window_main", test_main_window);
+        Test.add_func ("/ui/window_application", test_application);
+        Test.add_func ("/ui/window_export", test_export);
+        Test.add_func ("/ui/window_issuers", test_issuers);
+        Test.add_func ("/ui/window_import", test_import);
+        Test.add_func ("/ui/window_approvals", test_approvals);
+        Test.add_func ("/ui/window_connected_apps", test_connected_apps);
+    }
+
+    private bool ready () {
+        if (!Gtk.init_check ()) {
+            if (Environment.get_variable ("MAUBORGNE_REQUIRE_DISPLAY") != null) {
+                Test.fail ();
+            } else {
+                Test.skip ("no display available");
+            }
+
+            return false;
+        }
+
+#if OCULUS
+        Granite.init ();
+#else
+        Adw.init ();
+#endif
+
+        return true;
+    }
+
+    /** Lets the main loop run, for work that finishes on it. */
+    private void spin (uint milliseconds = 200) {
+        var waiter = new TestSupport.Waiter ();
+        Timeout.add (milliseconds, () => {
+            waiter.done ();
+            return Source.REMOVE;
+        });
+        waiter.wait ();
+    }
+
+    private void walk (Gtk.Widget widget, Gee.List<Gtk.Widget> all) {
+        all.add (widget);
+
+        for (var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+            walk (child, all);
+        }
+    }
+
+    private void close_dialogs (Gtk.Window window) {
+#if OCULUS
+        var toplevels = Gtk.Window.get_toplevels ();
+
+        for (int i = (int) toplevels.get_n_items () - 1; i >= 0; i--) {
+            var other = (Gtk.Window) toplevels.get_item (i);
+
+            if (other.transient_for == window) {
+                other.close ();
+            }
+        }
+#else
+        var host = window as Adw.ApplicationWindow;
+
+        while (host != null && host.visible_dialog != null) {
+            host.visible_dialog.force_close ();
+            spin (50);
+        }
+#endif
+        spin (50);
+    }
+
+    private OneTimePad add_pad (OneTimePadType type, string issuer, string account) {
+        var pad = TestSupport.make_pad (type, issuer, account);
+        pad.secret = TestSupport.SHA1_SECRET;
+
+        var waiter = new TestSupport.Waiter ();
+        OneTimePadLibrary.get_default ().add.begin (pad, (obj, res) => waiter.done ());
+        waiter.wait ();
+
+        return pad;
+    }
+
+    private void remove_pad (OneTimePad pad) {
+        var waiter = new TestSupport.Waiter ();
+        OneTimePadLibrary.get_default ().remove.begin (pad, (obj, res) => waiter.done ());
+        waiter.wait ();
+    }
+
+#if OCULUS
+    private void select_every_pad (Marble.SourceList list, Marble.SourceList.ExpandableItem parent) {
+        foreach (var item in parent.children) {
+            if (item is Mauborgne.PadItem) {
+                list.selected = item;
+                spin (50);
+            }
+
+            var issuer = item as Mauborgne.IssuerItem;
+
+            if (issuer != null) {
+                assert_nonnull (issuer.get_context_menu ());
+            }
+
+            var group = item as Marble.SourceList.ExpandableItem;
+
+            if (group != null) {
+                select_every_pad (list, group);
+            }
+        }
+    }
+#endif
+
+    private void test_main_window () {
+        if (!ready ()) {
+            return;
+        }
+
+        var totp = add_pad (OneTimePadType.TOTP, "GitHub", "window-totp");
+        var hotp = add_pad (OneTimePadType.HOTP, "Window Issuer", "window-hotp");
+
+        var app = new Gtk.Application ("io.github.jhaygood86.mauborgne.WindowTest", ApplicationFlags.NON_UNIQUE);
+
+        try {
+            app.register (null);
+        } catch (Error e) {
+            Test.fail ();
+        }
+
+        var window = new Mauborgne.MainWindow (app);
+        window.present ();
+        spin ();
+
+        var all = new Gee.ArrayList<Gtk.Widget> ();
+        walk (window, all);
+
+#if OCULUS
+        foreach (var widget in all) {
+            var list = widget as Marble.SourceList;
+
+            if (list != null) {
+                select_every_pad (list, list.root);
+            }
+        }
+
+        window.activate_action ("copy-code", null);
+        window.activate_action ("edit-passcode", null);
+        close_dialogs (window);
+        window.activate_action ("add-setup-key", null);
+        close_dialogs (window);
+        window.activate_action ("rename-issuer", new Variant.string ("GitHub"));
+        close_dialogs (window);
+#else
+        foreach (var widget in all) {
+            var row = widget as Gtk.ListBoxRow;
+
+            if (row != null && row.get_data<OneTimePad> ("pad") != null) {
+                ((Gtk.ListBox) row.parent).select_row (row);
+                spin (50);
+            }
+        }
+
+        foreach (var widget in all) {
+            var button = widget as Gtk.Button;
+
+            // rename an issuer, and add a passcode; Cloud Backup would reach for the network
+            if (button != null && (button.tooltip_text == "Rename" || button.has_css_class ("pst-primary"))) {
+                button.clicked ();
+                spin (50);
+                close_dialogs (window);
+            }
+        }
+#endif
+
+        window.close ();
+        spin ();
+        window.destroy ();
+        remove_pad (totp);
+        remove_pad (hotp);
+    }
+
+    private void test_application () {
+        if (!ready ()) {
+            return;
+        }
+
+        var app = new MauborgneApp ();
+        // the UI tests already hold the real id on this bus
+        app.application_id = "io.github.jhaygood86.mauborgne.AppTest";
+        app.flags = ApplicationFlags.NON_UNIQUE;
+
+        var shown = false;
+        app.activate.connect_after (() => {
+            shown = app.active_window is Mauborgne.MainWindow;
+
+            // a second activation presents the same window
+            if (app.get_windows ().length () == 1) {
+                Timeout.add (100, () => {
+                    app.quit ();
+                    return Source.REMOVE;
+                });
+            }
+        });
+
+        app.run ({ "mauborgne" });
+        assert_true (shown);
+
+        // destroying a window takes it off the list
+        while (app.get_windows ().length () > 0) {
+            app.get_windows ().data.destroy ();
+        }
+    }
+
+    private void test_export () {
+        if (!ready ()) {
+            return;
+        }
+
+        var pad = add_pad (OneTimePadType.TOTP, "Exported", "account");
+        var parent = new Gtk.Window ();
+        parent.present ();
+
+        var dialog = new ExportWindow (pad);
+        dialog.present (parent);
+        spin (500);
+
+        var all = new Gee.ArrayList<Gtk.Widget> ();
+        walk (dialog, all);
+        var pictures = 0;
+
+        foreach (var widget in all) {
+            if (widget is Gtk.Picture) {
+                pictures++;
+            }
+        }
+
+        assert_cmpint (pictures, CompareOperator.EQ, 1);
+
+        dialog.force_close ();
+        parent.destroy ();
+        remove_pad (pad);
+    }
+
+    private void test_issuers () {
+        if (!ready ()) {
+            return;
+        }
+
+        var first = add_pad (OneTimePadType.TOTP, "Grouped", "one");
+        var second = add_pad (OneTimePadType.TOTP, "Grouped", "two");
+
+        var found = false;
+
+        foreach (var group in IssuerGroup.of (OneTimePadLibrary.get_default (), OneTimePadType.TOTP)) {
+            if (group.issuer == "Grouped") {
+                assert_cmpint (group.pads.size, CompareOperator.EQ, 2);
+                found = true;
+            }
+        }
+
+        assert_true (found);
+
+        var icons = new BrandIcons ();
+        assert_null (icons.icon_name (Gdk.Display.get_default (), "Nobody In Particular"));
+
+        remove_pad (first);
+        remove_pad (second);
+    }
+
+    private void test_import () {
+        if (!ready ()) {
+            return;
+        }
+
+        try {
+            var dir = DirUtils.make_tmp ("mauborgne-import-XXXXXX");
+            var picture = Path.build_filename (dir, "code.png");
+
+            var length = QrCodegen.get_buffer_length_for_version (QrCodegen.VERSION_MAX);
+            var temp = new uint8[length];
+            var code = new uint8[length];
+            assert_true (QrCodegen.encode_text (URI, temp, code, QrCodegen.ECC.HIGH,
+                QrCodegen.VERSION_MIN, QrCodegen.VERSION_MAX, QrCodegen.Mask.AUTO, true));
+
+            var image = QrHelpers.get_pixbuf_from_qr_code (code, QrCodegen.get_size (code));
+            var padded = new Gdk.Pixbuf (Gdk.Colorspace.RGB, true, 8, image.width + 80, image.height + 80);
+            padded.fill ((uint32) 0xffffffffu);
+            image.copy_area (0, 0, image.width, image.height, padded, 40, 40);
+            // saved by GTK: the gdk-pixbuf savers are sandboxed out of process too
+            Gdk.Texture.for_pixbuf (padded).save_to_png (picture);
+
+            assert_cmpstr (Mauborgne.PadImport.read_qr_code (File.new_for_path (picture)), CompareOperator.EQ, URI);
+
+            var waiter = new TestSupport.Waiter ();
+            Mauborgne.PadImport.from_qr_code_file.begin (File.new_for_path (picture), (obj, res) => waiter.done ());
+            waiter.wait ();
+
+            var library = OneTimePadLibrary.get_default ();
+            var imported = library.get_pad ("Imported", "from-a-picture");
+            assert_nonnull (imported);
+            remove_pad (imported);
+
+            // a plain (unencrypted) Aegis vault needs no password
+            var content = """{"version":1,"entries":[{"type":"totp","uuid":"1","name":"from-aegis","issuer":"Aegis","note":"",
+                "info":{"secret":"GEZDGNBVGY3TQOJQ","algo":"SHA1","digits":6,"period":30}}]}""";
+            var vault = Path.build_filename (dir, "vault.json");
+            FileUtils.set_contents (vault, """{"version":1,"header":{"slots":null,"params":null},"db":"%s"}"""
+                .printf (Base64.encode (content.data)));
+
+            var parent = new Gtk.Window ();
+            var done = new TestSupport.Waiter ();
+            Mauborgne.PadImport.from_aegis_file.begin (parent, File.new_for_path (vault), (obj, res) => done.done ());
+            done.wait ();
+
+            var from_aegis = library.get_pad ("Aegis", "from-aegis");
+            assert_nonnull (from_aegis);
+            remove_pad (from_aegis);
+            parent.destroy ();
+
+            // a file that is no picture adds nothing and does not bring the app down
+            var junk = Path.build_filename (dir, "junk.png");
+            FileUtils.set_contents (junk, "not a picture");
+            var before = library.get_set ().size;
+            Test.expect_message (null, LogLevelFlags.LEVEL_WARNING, "*Could not add a passcode from the image*");
+            var last = new TestSupport.Waiter ();
+            Mauborgne.PadImport.from_qr_code_file.begin (File.new_for_path (junk), (obj, res) => last.done ());
+            last.wait ();
+            Test.assert_expected_messages ();
+            assert_cmpint (library.get_set ().size, CompareOperator.EQ, before);
+        } catch (Error e) {
+            Test.message ("%s", e.message);
+            Test.fail ();
+        }
+    }
+
+    private PromptRequest request_of (PromptKind kind, bool can_remember) {
+        var request = new PromptRequest (kind);
+        request.requester = "Client";
+        request.identified = can_remember;
+        request.can_remember = can_remember;
+        request.site = "example.com";
+        request.origin = kind >= PromptKind.PASSKEY_SIGN_IN ? "https://example.com" : "";
+        request.username = "sam";
+        request.accounts = kind == PromptKind.PASSWORD || kind == PromptKind.PASSKEY_SIGN_IN ? new string[] { "sam", "" } : new string[0];
+        request.old_password = kind == PromptKind.UPDATE ? "old" : "";
+        request.new_password = kind == PromptKind.SAVE || kind == PromptKind.UPDATE ? "new" : "";
+        request.rights = kind == PromptKind.KEEP_IN_SYNC ? new string[] { Right.PASSWORDS_READ, Right.PASSKEYS } : new string[0];
+
+        return request;
+    }
+
+    private async void ask (Prompter prompter, PromptRequest request, Gee.List<PromptReply> replies) {
+        replies.add (yield prompter.ask (request));
+    }
+
+    private void test_approvals () {
+        if (!ready ()) {
+            return;
+        }
+
+        foreach (var kind in new PromptKind[] { PromptKind.PASSWORD, PromptKind.KEEP_IN_SYNC, PromptKind.SAVE,
+                                                PromptKind.UPDATE, PromptKind.PASSKEY_SIGN_IN, PromptKind.PASSKEY_CREATE }) {
+            foreach (var remember in new bool[] { false, true }) {
+                var request = request_of (kind, remember);
+                assert_cmpstr (request.title (), CompareOperator.NE, "");
+                var buttons = PromptButton.for_request (request);
+                // refusing comes first, and there is exactly one suggested answer
+                assert_cmpint (buttons[0].choice, CompareOperator.EQ, Choice.DENY);
+                var suggested = 0;
+                var always = false;
+
+                foreach (var button in buttons) {
+                    suggested += button.suggested ? 1 : 0;
+                    always = always || button.choice == Choice.ALWAYS;
+                }
+
+                assert_cmpint (suggested, CompareOperator.EQ, 1);
+                // never offered where nothing can be remembered, except as the one answer to keeping in sync
+                assert_true (remember || kind == PromptKind.KEEP_IN_SYNC || !always);
+
+                var content = new Mauborgne.ApprovalContent (request);
+                var reply = content.reply (Choice.ALLOW);
+                assert_cmpint (reply.account, CompareOperator.EQ, 0);
+                assert_cmpint (reply.rights.length, CompareOperator.EQ, request.rights.length);
+                assert_true (request.explanation () != "" || remember);
+            }
+        }
+
+        var app = new Gtk.Application ("io.github.jhaygood86.mauborgne.PromptTest", ApplicationFlags.NON_UNIQUE);
+
+        try {
+            app.register (null);
+        } catch (Error e) {
+            Test.fail ();
+        }
+
+        var prompter = new Mauborgne.DialogPrompter (app);
+        var replies = new Gee.ArrayList<PromptReply> ();
+
+        // the asking app going away closes the question, which refuses
+        var withdrawn = request_of (PromptKind.SAVE, true);
+        ask.begin (prompter, withdrawn, replies);
+        spin (300);
+        withdrawn.withdrawn.cancel ();
+        spin (500);
+        assert_cmpint (replies.size, CompareOperator.EQ, 1);
+        assert_cmpint (replies[0].choice, CompareOperator.EQ, Choice.DENY);
+
+        var dialog = new Mauborgne.ApprovalDialog (request_of (PromptKind.PASSWORD, true));
+#if OCULUS
+        PromptReply? given = null;
+        dialog.answered.connect ((reply) => given = reply);
+        dialog.present (null);
+        spin (100);
+        dialog.response ((int) Choice.ALWAYS);
+        spin (100);
+        assert_cmpint (given.choice, CompareOperator.EQ, Choice.ALWAYS);
+#else
+        assert_cmpint (dialog.reply (((int) Choice.ALWAYS).to_string ()).choice, CompareOperator.EQ, Choice.ALWAYS);
+        assert_cmpstr (dialog.default_response, CompareOperator.EQ, ((int) Choice.DENY).to_string ());
+#endif
+    }
+
+    private void test_connected_apps () {
+        if (!ready ()) {
+            return;
+        }
+
+        try {
+            var access = new AccessList (DirUtils.make_tmp ("mauborgne-apps-XXXXXX"));
+            access.grant ("org.example.App", "Example", { Right.PASSKEYS, Right.PASSWORDS_SAVE, Right.PASSWORDS_READ });
+
+            for (int i = 0; i < 25; i++) {
+                access.record ("Example", "lookup", i % 2 == 0 ? "example.com" : "", i % 3 == 0);
+            }
+
+#if OCULUS
+            var trusts = new Trust[] { new AppServicesTrust () };
+#else
+            var trusts = new Trust[] { new PolkitTrust (), new AppServicesTrust () };
+#endif
+
+            foreach (var trust in trusts) {
+                var window = new Gtk.Window ();
+                window.present ();
+                var dialog = new Mauborgne.ConnectedAppsDialog (access, trust);
+                dialog.present (window);
+                spin (500);
+
+                var all = new Gee.ArrayList<Gtk.Widget> ();
+                walk (dialog, all);
+                var removed = false;
+
+                foreach (var widget in all) {
+                    var button = widget as Gtk.Button;
+
+                    if (!removed && button != null && button.label == "Remove") {
+                        button.clicked ();
+                        removed = true;
+                    }
+                }
+
+                assert_true (removed == trust.can_remember || access.grants ().size == 0);
+                dialog.force_close ();
+                window.destroy ();
+                spin (100);
+            }
+
+            assert_cmpint (access.grants ().size, CompareOperator.EQ, 0);
+        } catch (Error e) {
+            Test.message ("%s", e.message);
+            Test.fail ();
+        }
+    }
+}

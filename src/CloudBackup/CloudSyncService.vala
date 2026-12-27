@@ -43,6 +43,8 @@ public class CloudSyncService : Object {
     private CloudSettings settings;
     private SyncPasswordStore passwords;
 
+    private ItemStore? items;
+
     private uint debounce_id = 0;
     private uint retry_id = 0;
     private int changes = 0;
@@ -52,7 +54,9 @@ public class CloudSyncService : Object {
 
     public signal void status_changed (SyncStatus status);
 
-    public CloudSyncService (CloudBackupService cloud, OneTimePadLibrary library, CloudSettings settings, SyncPasswordStore passwords) {
+    public CloudSyncService (CloudBackupService cloud, OneTimePadLibrary library, CloudSettings settings, SyncPasswordStore passwords,
+                             ItemStore? items = null) {
+        this.items = items;
         this.cloud = cloud;
         this.library = library;
         this.settings = settings;
@@ -63,6 +67,10 @@ public class CloudSyncService : Object {
             : new SyncStatus (SyncState.OFF, 0, _("Sync is off"));
 
         library.content_changed.connect (on_library_changed);
+
+        if (items != null) {
+            items.changed.connect (on_library_changed);
+        }
     }
 
     public bool is_enabled {
@@ -119,20 +127,43 @@ public class CloudSyncService : Object {
             var changes_before = AtomicInt.get (ref changes);
             var local = yield library.create_sync_snapshot ();
             SyncSnapshot? merged = null;
+            var local_items = load_items ();
+            ItemSnapshot? merged_items = null;
+            ItemsReconcileFunc? reconcile_items = null;
+
+            if (local_items != null) {
+                reconcile_items = (remote) => {
+                    merged_items = ItemSnapshot.merge (local_items, remote ?? new ItemSnapshot (), OneTimePad.now_ms ());
+
+                    var upload = remote == null ? !merged_items.is_empty : !merged_items.equivalent_to (remote);
+
+                    return new CloudItemsPlan (merged_items, upload);
+                };
+            }
 
             var result = yield cloud.sync (password, settings.last_backup_id, settings.sync_dirty, (remote) => {
                 var remote_snapshot = remote ?? new SyncSnapshot ();
                 merged = Mauborgne.SyncMerge.merge (local, remote_snapshot, OneTimePad.now_ms ());
 
+                // A device with only items still writes a first vault, so there is always a backup to restore.
                 var upload = remote == null
-                    ? merged.pads.size > 0 || merged.deleted.size > 0
+                    ? merged.pads.size > 0 || merged.deleted.size > 0 || (local_items != null && local_items.items.size > 0)
                     : !merged.equivalent_to (remote_snapshot);
 
                 return new CloudSyncPlan (merged, upload);
-            });
+            }, settings.last_items_id, reconcile_items);
 
             if (result.reconciled && merged != null) {
                 yield library.apply_sync (merged, local);
+            }
+
+            if (result.items_reconciled && merged_items != null) {
+                items.apply (merged_items);
+            }
+
+            if (local_items != null) {
+                settings.last_items_id = result.items_id;
+                settings.last_items_updated_at = result.items_updated_at;
             }
 
             if (result.backup_id != null) {
@@ -154,6 +185,20 @@ public class CloudSyncService : Object {
         }
 
         return status;
+    }
+
+    /** Null, and items are left alone, if the local copy cannot be read: passcodes still sync. */
+    private ItemSnapshot? load_items () {
+        if (items == null) {
+            return null;
+        }
+
+        try {
+            return items.load ();
+        } catch (Error e) {
+            warning ("Could not read the stored items: %s", e.message);
+            return null;
+        }
     }
 
     private void on_library_changed () {

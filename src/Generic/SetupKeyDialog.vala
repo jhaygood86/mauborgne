@@ -7,7 +7,7 @@ public class SetupKeyDialog : Adw.Dialog {
     private Adw.EntryRow note_entry;
 
     construct {
-        title = _("Add Pad From Setup Key");
+        title = _("Add Passcode From Setup Key");
         content_width = 400;
 
         issuer_name_entry = new Adw.EntryRow () {

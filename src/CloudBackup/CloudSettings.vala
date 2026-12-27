@@ -5,6 +5,11 @@ public interface CloudSettings : Object {
     /** Unix seconds; 0 if unknown. */
     public abstract int64 last_backup_updated_at { get; set; }
 
+    public abstract string? last_items_id { owned get; set; }
+
+    /** Unix seconds; 0 if unknown. */
+    public abstract int64 last_items_updated_at { get; set; }
+
     /** Automatic cloud sync is on. */
     public abstract bool sync_enabled { get; set; }
 
@@ -34,6 +39,21 @@ public class GSettingsCloudSettings : Object, CloudSettings {
         set { settings.set_int64 ("cloud-last-backup-updated-at", value); }
     }
 
+    public string? last_items_id {
+        owned get {
+            var id = settings.get_string ("cloud-last-items-id");
+            return id == "" ? null : id;
+        }
+        set {
+            settings.set_string ("cloud-last-items-id", value ?? "");
+        }
+    }
+
+    public int64 last_items_updated_at {
+        get { return settings.get_int64 ("cloud-last-items-updated-at"); }
+        set { settings.set_int64 ("cloud-last-items-updated-at", value); }
+    }
+
     public bool sync_enabled {
         get { return settings.get_boolean ("cloud-sync-enabled"); }
         set { settings.set_boolean ("cloud-sync-enabled", value); }
@@ -55,6 +75,15 @@ public class MemoryCloudSettings : Object, CloudSettings {
     }
 
     public int64 last_backup_updated_at { get; set; }
+
+    private string? _last_items_id = null;
+
+    public string? last_items_id {
+        owned get { return _last_items_id; }
+        set { _last_items_id = value; }
+    }
+
+    public int64 last_items_updated_at { get; set; }
     public bool sync_enabled { get; set; }
     public bool sync_dirty { get; set; }
 }

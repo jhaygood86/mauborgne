@@ -5,8 +5,7 @@
  *
  * It only ever shows sample pads: it points the app at a throw-away data directory and an in-memory
  * settings store, and refuses to run if the library holds anything but the sample pads. The sample
- * secrets do pass through the keyring (the app reads them from there), under made-up accounts,
- * and are removed again when it is done.
+ * secrets go to a mock keyring on a private bus, never to yours. Run it inside the SDK.
  */
 namespace Screenshot {
 
@@ -32,31 +31,64 @@ namespace Screenshot {
         };
     }
 
-    private void find_rows (Gtk.Widget widget, Gee.List<Gtk.ListBoxRow> rows) {
-        if (widget is Gtk.ListBoxRow && ((Gtk.ListBoxRow) widget).get_data<OneTimePad> ("pad") != null) {
-            rows.add ((Gtk.ListBoxRow) widget);
+    /** Selects the sample pad to show, so its code is on screen. */
+#if OCULUS
+    private bool select_pad (Gtk.Widget widget, string issuer) {
+        if (widget is Marble.SourceList) {
+            var list = (Marble.SourceList) widget;
+
+            return select_item (list, list.root, issuer);
         }
 
         for (var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
-            find_rows (child, rows);
-        }
-    }
-
-    private Gtk.ListBox? find_list (Gtk.Widget widget) {
-        if (widget is Gtk.ListBox && widget.has_css_class ("navigation-sidebar")) {
-            return (Gtk.ListBox) widget;
-        }
-
-        for (var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
-            var found = find_list (child);
-
-            if (found != null) {
-                return found;
+            if (select_pad (child, issuer)) {
+                return true;
             }
         }
 
-        return null;
+        return false;
     }
+
+    private bool select_item (Marble.SourceList list, Marble.SourceList.ExpandableItem parent, string issuer) {
+        foreach (var item in parent.children) {
+            var pad_item = item as Mauborgne.PadItem;
+
+            if (pad_item != null && pad_item.pad.issuer == issuer) {
+                list.selected = item;
+                return true;
+            }
+
+            var group = item as Marble.SourceList.ExpandableItem;
+
+            if (group != null && select_item (list, group, issuer)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+#else
+    private bool select_pad (Gtk.Widget widget, string issuer) {
+        var row = widget as Gtk.ListBoxRow;
+
+        if (row != null) {
+            var pad = row.get_data<OneTimePad> ("pad");
+
+            if (pad != null && pad.issuer == issuer) {
+                ((Gtk.ListBox) row.parent).select_row (row);
+                return true;
+            }
+        }
+
+        for (var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+            if (select_pad (child, issuer)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+#endif
 
     private void save (Gtk.Window window, string path) {
         var paintable = new Gtk.WidgetPaintable (window);
@@ -93,7 +125,25 @@ namespace Screenshot {
         Environment.set_variable ("XDG_DATA_HOME", data_dir, true);
         Environment.set_variable ("GSETTINGS_BACKEND", "memory", true);
 
-        // pads for the library to find, with their secrets in the keyring
+#if OCULUS
+        // Without the desktop's settings GTK would draw with its own default theme. Use the elementary
+        // stylesheet, as Oculus does; GTK_THEME picks another accent.
+        Environment.set_variable ("GTK_THEME", "io.elementary.stylesheet.blueberry", false);
+#endif
+
+        // a private bus with a mock keyring: nothing goes near the real one
+        var bus = new TestDBus (TestDBusFlags.NONE);
+        var runtime_dir = Environment.get_variable ("XDG_RUNTIME_DIR");
+        bus.up ();
+
+        if (runtime_dir != null) {
+            Environment.set_variable ("XDG_RUNTIME_DIR", runtime_dir, true);
+        }
+
+        Environment.set_variable ("SECRET_BACKEND", "service", true);
+        MockSecrets.start (bus.get_bus_address ());
+
+        // pads for the library to find, with their secrets in that keyring
         var library_setup = new MainLoop ();
         var made = 0;
 
@@ -148,26 +198,59 @@ namespace Screenshot {
         app.activate.connect_after (() => {
             var window = app.active_window;
             printerr ("screenshot: window %s\n", window == null ? "missing" : "up");
+#if OCULUS
+            var settings = Gtk.Settings.get_default ();
+            settings.gtk_icon_theme_name = "elementary";
+            settings.gtk_font_name = "Inter 9";
+#endif
             window.set_default_size (width, height);
 
             Timeout.add (SETTLE_MS / 2, () => {
-                var list = find_list (window);
-                var rows = new Gee.ArrayList<Gtk.ListBoxRow> ();
-                find_rows (list, rows);
-
-                // the first pad shows its code
-                foreach (var row in rows) {
-                    if (row.get_data<OneTimePad> ("pad").issuer == "GitHub") {
-                        list.select_row (row);
-                        break;
-                    }
-                }
+                select_pad (window, "GitHub");
 
                 return Source.REMOVE;
             });
 
+            // MAUBORGNE_SHOT=prompt pictures a permission dialog over the window instead
+            var prompt = Environment.get_variable ("MAUBORGNE_SHOT") == "prompt";
+
+            if (prompt) {
+                Timeout.add (SETTLE_MS / 2 + 200, () => {
+                    var request = new PromptRequest (PromptKind.UPDATE);
+                    request.requester = "Example Browser";
+                    request.identified = false;
+                    request.site = "example.com";
+                    request.username = "ada@example.com";
+                    request.old_password = "old password";
+                    request.new_password = "new password";
+                    new Mauborgne.ApprovalDialog (request).present (window);
+
+                    return Source.REMOVE;
+                });
+            }
+
             Timeout.add (SETTLE_MS, () => {
-                save (window, output);
+                var shown = window;
+
+#if OCULUS
+                // a Granite dialog is a window of its own
+                foreach (var other in app.get_windows ()) {
+                    if (prompt && other != window) {
+                        shown = other;
+                    }
+                }
+
+                if (prompt) {
+                    var toplevels = Gtk.Window.get_toplevels ();
+
+                    for (uint i = 0; i < toplevels.get_n_items (); i++) {
+                        if (toplevels.get_item (i) is Mauborgne.ApprovalDialog) {
+                            shown = (Gtk.Window) toplevels.get_item (i);
+                        }
+                    }
+                }
+#endif
+                save (shown, output);
                 exit_code = 0;
 
                 clear_secrets.begin ((obj, res) => {
@@ -181,6 +264,8 @@ namespace Screenshot {
 
         var status = app.run ({ args[0] });
         printerr ("screenshot: app finished with %d\n", status);
+        bus.stop ();
+        bus.ref ();
 
         return exit_code;
     }

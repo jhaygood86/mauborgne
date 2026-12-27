@@ -15,6 +15,7 @@ public class CloudBackupFlow : Object {
     public LicenseService licenses { get; construct; }
     public CloudBackupService cloud { get; construct; }
     public CloudSyncService sync { get; construct; }
+    public ItemStore items { get; construct; }
 
     /** Set when the user signed in while resolving a license problem, so the entry point can retry. */
     private bool signed_in = false;
@@ -23,11 +24,22 @@ public class CloudBackupFlow : Object {
         var settings = new GSettingsCloudSettings (gsettings);
         var licenses = new LicenseService (new WebViewAuthorizationBrowser (parent), new KeyringLicenseStore ());
         var cloud = new CloudBackupService (Mauborgne.OpaqueFactory.create (), licenses);
-        var sync = new CloudSyncService (cloud, library, settings, new KeyringSyncPasswordStore ());
+        var items = EncryptedItemStore.get_default ();
+        var sync = new CloudSyncService (cloud, library, settings, new KeyringSyncPasswordStore (), items);
 
-        Object (parent: parent, library: library, settings: settings, licenses: licenses, cloud: cloud, sync: sync);
+        Object (parent: parent, library: library, settings: settings, licenses: licenses, cloud: cloud, sync: sync, items: items);
     }
 
+    /** With the services supplied, for tests. */
+    public CloudBackupFlow.with_services (Gtk.Window parent, OneTimePadLibrary library, CloudSettings settings, LicenseService licenses,
+                                          CloudBackupService cloud, CloudSyncService sync, ItemStore items) {
+        Object (parent: parent, library: library, settings: settings, licenses: licenses, cloud: cloud, sync: sync, items: items);
+    }
+
+#if OCULUS
+    public OculusAccounts accounts { get; set; default = new OnlineAccounts (); }
+
+#endif
     public async void show () {
         CloudBackupStatus? status = null;
 
@@ -96,9 +108,17 @@ public class CloudBackupFlow : Object {
         }
 
         var snapshot = yield library.create_sync_snapshot ();
+        ItemSnapshot local_items;
 
-        if (snapshot.pads.size == 0) {
-            yield Mauborgne.CloudUi.show_message (parent, _("Nothing to back up"), _("Add a one time pad first."));
+        try {
+            local_items = items.load ();
+        } catch (Error e) {
+            yield report (e);
+            return;
+        }
+
+        if (snapshot.pads.size == 0 && local_items.items.size == 0) {
+            yield Mauborgne.CloudUi.show_message (parent, _("Nothing to back up"), _("Add a passcode first."));
             return;
         }
 
@@ -106,7 +126,7 @@ public class CloudBackupFlow : Object {
         var busy = begin_busy (_("Encrypting and uploading…"));
 
         try {
-            info = yield cloud.back_up (password, snapshot);
+            info = yield cloud.back_up (password, snapshot, local_items);
         } catch (Error e) {
             busy.done ();
             yield report (e);
@@ -115,13 +135,16 @@ public class CloudBackupFlow : Object {
 
         busy.done ();
 
-        remember (info.backup_id, info.updated_at);
+        if (info.backup_id != null) {
+            remember (info.backup_id, info.updated_at);
+        }
+
+        settings.last_items_id = info.items_id;
 
         var sync_note = yield turn_on_sync_after (password);
-        var count = snapshot.pads.size;
 
         yield Mauborgne.CloudUi.show_message (parent, _("Backed up"),
-            ngettext ("%d pad backed up securely.", "%d pads backed up securely.", count).printf (count) + sync_note);
+            _("Backed up securely: %s.").printf (counted (snapshot.pads.size, local_items)) + sync_note);
     }
 
     private async void restore () {
@@ -151,22 +174,31 @@ public class CloudBackupFlow : Object {
             return;
         }
 
-        var busy = begin_busy (_("Restoring your pads…"));
+        var busy = begin_busy (_("Restoring your passcodes…"));
 
         foreach (var sync_pad in result.snapshot.pads) {
             sync_pad.pad.secret = sync_pad.secret;
             yield library.add (sync_pad.pad);
         }
 
+        try {
+            items.apply (result.items);
+        } catch (Error e) {
+            busy.done ();
+            yield report (e);
+            return;
+        }
+
         busy.done ();
 
         remember (result.backup_id, result.updated_at);
+        settings.last_items_id = result.items_id;
+        settings.last_items_updated_at = result.items_updated_at;
 
         var sync_note = yield turn_on_sync_after (password);
-        var count = result.snapshot.pads.size;
 
         yield Mauborgne.CloudUi.show_message (parent, _("Restored"),
-            ngettext ("%d pad restored from your backup.", "%d pads restored from your backup.", count).printf (count) + sync_note);
+            _("Restored from your backup: %s.").printf (counted (result.snapshot.pads.size, result.items)) + sync_note);
     }
 
     /** After a manual backup or restore the cloud and this device match, so sync starts from here. */
@@ -241,7 +273,7 @@ public class CloudBackupFlow : Object {
     private async void delete_backup () {
         if (!(yield Mauborgne.CloudUi.confirm (parent,
                 _("Delete cloud backup?"),
-                _("This permanently deletes your backup and cloud password from the server. Pads on this device are not affected."),
+                _("This permanently deletes your backup and cloud password from the server. Passcodes on this device are not affected."),
                 _("Delete"), true))) {
             return;
         }
@@ -267,6 +299,9 @@ public class CloudBackupFlow : Object {
         sync.disable ();
         settings.last_backup_id = null;
         settings.last_backup_updated_at = 0;
+        // the local copy of the items is kept
+        settings.last_items_id = null;
+        settings.last_items_updated_at = 0;
 
         yield Mauborgne.CloudUi.show_message (parent, _("Deleted"), _("Your cloud backup has been deleted."));
     }
@@ -290,8 +325,107 @@ public class CloudBackupFlow : Object {
         yield;
     }
 
+#if OCULUS
+    /**
+     * Gets a license through the Oculus Desktop account, falling back to the Portal's own sign-in when the account cannot
+     * be used. True if a license was obtained.
+     */
+    internal async bool sign_in () {
+        var cancellable = new Cancellable ();
+        var exchange = new OculusSignIn (accounts, licenses, new WebViewRegistration (parent));
+        Error? failure = null;
+
+        var wait = show_wait (cancellable);
+        var id = exchange.registering.connect ((shown) => {
+            if (shown) {
+                wait.done ();
+            } else {
+                wait = show_wait (cancellable);
+            }
+        });
+
+        try {
+            yield exchange.run (cancellable);
+        } catch (Error e) {
+            failure = e;
+        }
+
+        exchange.disconnect (id);
+        wait.done ();
+
+        if (failure == null) {
+            return true;
+        }
+
+        // GLib reports a cancelled call as its own error, whatever the call threw
+        if (cancellable.is_cancelled () || failure is LicenseSignInError.CANCELLED) {
+            return false;
+        }
+
+        if (failure is OculusSignInError.NO_ACCOUNT) {
+            switch (yield Mauborgne.CloudUi.prompt_add_account (parent)) {
+                case Mauborgne.CloudUi.AccountChoice.OPEN_SETTINGS:
+                    try {
+                        yield accounts.open_settings (parent);
+                    } catch (Error e) {
+                        warning ("Could not open Online Accounts: %s", e.message);
+                        yield Mauborgne.CloudUi.show_message (parent, _("Online Accounts"),
+                            _("Open System Settings, choose Online Accounts and add an Oculus Desktop account."));
+                    }
+
+                    return false;
+                case Mauborgne.CloudUi.AccountChoice.PORTAL:
+                    return yield portal_sign_in ();
+                default:
+                    return false;
+            }
+        }
+
+        if (failure is OculusSignInError.USE_PORTAL) {
+            debug ("Signing in on the Portal instead: %s", failure.message);
+            return yield portal_sign_in ();
+        }
+
+        warning ("Sign-in with the Oculus account failed: %s", failure.message);
+
+        if (failure is OculusSignInError.TRY_LATER) {
+            yield Mauborgne.CloudUi.show_message (parent, _("Can't sign in right now"), _("Please try again later."));
+        } else if (failure is OculusSignInError.REFUSED) {
+            yield Mauborgne.CloudUi.show_message (parent, _("No Cloud Backup license"), refusal_text (failure.message));
+        } else {
+            yield Mauborgne.CloudUi.show_message (parent, _("Sign-in failed"), _("We couldn't complete sign-in. Please try again."));
+        }
+
+        return false;
+    }
+
+    private Mauborgne.CloudUi.WaitDialog show_wait (Cancellable cancellable) {
+        var wait = new Mauborgne.CloudUi.WaitDialog (_("Cloud Backup"),
+            _("Signing in with your Oculus Desktop account. If a window asks you to allow Mauborgne, answer it there."));
+        wait.cancelled.connect (() => cancellable.cancel ());
+        wait.present (parent);
+
+        return wait;
+    }
+
+    internal static string refusal_text (string reason) {
+        switch (reason) {
+            case "registration_required":
+                return _("Your registration is not finished yet.");
+            case "license_required":
+                return _("Your account has no Cloud Backup license.");
+            case "terms_required":
+                return _("The terms have not been accepted yet.");
+            default:
+                return reason;
+        }
+    }
+
+    private async bool portal_sign_in () {
+#else
     /** Runs the sign-in. True if a license was obtained. */
     private async bool sign_in () {
+#endif
         string? failure = null;
         var no_entitlement = false;
 
@@ -332,6 +466,53 @@ public class CloudBackupFlow : Object {
         dialog.force_close ();
 
         return password;
+    }
+
+    /** "3 passcodes, 2 passkeys and 40 other items", leaving out what there is none of. */
+    public static string counted (int passcodes, ItemSnapshot items) {
+        var passkeys = 0;
+        var others = 0;
+
+        foreach (var stored in items.items) {
+            var credentials = stored.item.get ("credentials");
+            var passkey = false;
+            var totp = false;
+
+            if (credentials != null) {
+                foreach (var credential in credentials.elements) {
+                    passkey = passkey || credential.member_text ("type") == "passkey";
+                    totp = totp || credential.member_text ("type") == "totp";
+                }
+            }
+
+            if (passkey) {
+                passkeys++;
+            } else if (!totp) {
+                others++;
+            }
+        }
+
+        string[] parts = {};
+
+        if (passcodes > 0 || (passkeys == 0 && others == 0)) {
+            parts += ngettext ("%d passcode", "%d passcodes", passcodes).printf (passcodes);
+        }
+
+        if (passkeys > 0) {
+            parts += ngettext ("%d passkey", "%d passkeys", passkeys).printf (passkeys);
+        }
+
+        if (others > 0) {
+            parts += ngettext ("%d other item", "%d other items", others).printf (others);
+        }
+
+        if (parts.length == 1) {
+            return parts[0];
+        }
+
+        return parts.length == 2
+            ? _("%s and %s").printf (parts[0], parts[1])
+            : _("%s, %s and %s").printf (parts[0], parts[1], parts[2]);
     }
 
     private bool looks_replayed (CloudRestoreResult result) {

@@ -1,0 +1,167 @@
+public class OneTimePadView : PadViewBase {
+
+    private Gtk.Stack stack;
+    private Gtk.Label header_issuer;
+    private Gtk.HeaderBar header;
+    private Gtk.Overlay overlay;
+    private Granite.Toast copied_toast;
+
+    construct {
+        header_issuer = new Gtk.Label (null) {
+            ellipsize = Pango.EllipsizeMode.END
+        };
+        header_issuer.add_css_class (Granite.CssClass.DIM);
+
+        header = new Gtk.HeaderBar () {
+            title_widget = header_issuer,
+            // the window buttons of the end side, wherever the system puts them
+            show_title_buttons = true
+        };
+        header.decoration_layout = end_buttons ();
+
+        var welcome = new Granite.Placeholder (_("Add a Passcode")) {
+            description = _("Add a passcode from a provider"),
+            icon = new ThemedIcon ("io.github.jhaygood86.mauborgne")
+        };
+        welcome.append_button (new ThemedIcon ("document-import"), _("Add Passcode From Aegis JSON"),
+            _("Add a passcode using an export of an Aegis encrypted JSON vault file")).clicked.connect (
+            () => add_code_from_aegis_clicked ());
+        welcome.append_button (new ThemedIcon ("image-x-generic"), _("Add Passcode From QR Code Image File"),
+            _("Add a passcode using an image file that contains a QR Code")).clicked.connect (
+            () => add_code_from_qr_code_image_clicked ());
+        welcome.append_button (new ThemedIcon ("dialog-password"), _("Add Passcode From Setup Key"),
+            _("Add a passcode using a setup key")).clicked.connect (() => add_code_from_setup_key_clicked ());
+
+        stack = new Gtk.Stack () {
+            vexpand = true
+        };
+        stack.add_named (welcome, "welcome");
+        stack.add_named (code_view, "code");
+
+        copied_toast = new Granite.Toast (_("Code copied"));
+
+        overlay = new Gtk.Overlay () {
+            child = stack
+        };
+        overlay.add_overlay (copied_toast);
+
+        append (header);
+        append (overlay);
+
+        var copy_button = tool_button ("edit-copy", _("Copy"), { "<Ctrl>c" });
+        copy_button.clicked.connect (copy);
+        header.pack_start (copy_button);
+
+        var export_button = new Gtk.MenuButton () {
+            icon_name = "document-export",
+            tooltip_text = _("Export"),
+            menu_model = export_menu ()
+        };
+        header.pack_end (export_button);
+
+        var delete_button = tool_button ("edit-delete", _("Delete"), {});
+        delete_button.clicked.connect (() => confirm_delete.begin ());
+        header.pack_end (delete_button);
+
+        var edit_button = tool_button ("document-edit", _("Edit"), { "F2" });
+        edit_button.clicked.connect (edit);
+        header.pack_end (edit_button);
+
+        bind_property ("has-pad", copy_button, "sensitive", BindingFlags.SYNC_CREATE);
+        bind_property ("has-pad", delete_button, "sensitive", BindingFlags.SYNC_CREATE);
+        bind_property ("has-pad", edit_button, "sensitive", BindingFlags.SYNC_CREATE);
+
+        var actions = new SimpleActionGroup ();
+        var qr = new SimpleAction ("qr", null);
+        qr.activate.connect (() => new ExportWindow (pad).present (this));
+        var aegis = new SimpleAction ("aegis", null);
+        aegis.activate.connect (() => export_pad_as_aegis (pad));
+        var all = new SimpleAction ("all", null);
+        all.activate.connect (() => export_all_pads_as_aegis ());
+        actions.add_action (qr);
+        actions.add_action (aegis);
+        actions.add_action (all);
+        insert_action_group ("export", actions);
+
+        bind_property ("has-pad", qr, "enabled", BindingFlags.SYNC_CREATE);
+        bind_property ("has-pad", aegis, "enabled", BindingFlags.SYNC_CREATE);
+    }
+
+    private static string end_buttons () {
+        var layout = Gtk.Settings.get_default ().gtk_decoration_layout ?? ":maximize";
+        var colon = layout.index_of_char (':');
+
+        return colon < 0 ? ":" : layout.substring (colon);
+    }
+
+    private static Gtk.Button tool_button (string icon, string label, string[] accels) {
+        var button = new Gtk.Button.from_icon_name (icon) {
+            tooltip_markup = Granite.markup_accel_tooltip (accels, label)
+        };
+
+        return button;
+    }
+
+    private static MenuModel export_menu () {
+        var menu = new Menu ();
+        menu.append (_("Export as QR Code"), "export.qr");
+        menu.append (_("Export this passcode as Aegis Vault JSON"), "export.aegis");
+        menu.append (_("Export all passcodes as Aegis Vault JSON"), "export.all");
+
+        return menu;
+    }
+
+    internal void copy () {
+        if (pad == null) {
+            return;
+        }
+
+        copy_code_to_clipboard ();
+        copied_toast.send_notification ();
+    }
+
+    internal void edit () {
+        if (pad == null) {
+            return;
+        }
+
+        var dialog = new EditDialog (pad);
+        dialog.save_requested.connect ((saved) => {
+            save_requested (saved);
+            refresh ();
+        });
+        dialog.present (this);
+    }
+
+    /** Deleting cannot be undone, so it asks first. */
+    private async void confirm_delete () {
+        var target = pad;
+
+        if (target == null) {
+            return;
+        }
+
+        var yes = yield Mauborgne.CloudUi.confirm (this,
+            _("Delete %s?").printf (target.account_name_display),
+            _("Its codes can't be generated again unless you have the setup key or a backup."),
+            _("Delete"), true);
+
+        if (yes) {
+            delete_requested (target);
+            pad = null;
+        }
+    }
+
+    protected override void show_welcome () {
+        header_issuer.label = "";
+        stack.visible_child_name = "welcome";
+    }
+
+    protected override void show_code () {
+        stack.visible_child_name = "code";
+    }
+
+    protected override void show_issuer (string name) {
+        header_issuer.label = name;
+    }
+}

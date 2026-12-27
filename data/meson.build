@@ -1,5 +1,20 @@
 install_data('brand_mapping.ini')
 
+# the API other apps use: D-Bus starts the app for it
+service_config = configuration_data()
+service_config.set('exec', get_option('prefix') / get_option('bindir') / meson.project_name())
+configure_file(
+    input: 'io.github.jhaygood86.mauborgne.Credentials.service.in',
+    output: 'io.github.jhaygood86.mauborgne.Credentials.service',
+    configuration: service_config,
+    install: true,
+    install_dir: get_option('datadir') / 'dbus-1' / 'services'
+)
+install_data(
+    'io.github.jhaygood86.mauborgne.Credentials1.xml',
+    install_dir: get_option('datadir') / 'dbus-1' / 'interfaces'
+)
+
 icon_sizes = ['16','24','32','48','64','128']
 
 foreach i : icon_sizes
@@ -47,3 +62,12 @@ i18n.merge_file(
     install: true,
     install_dir: join_paths(get_option('datadir'), 'metainfo'),
 )
+
+# Oculus: what this app asks the computer to do for it. Honoured only for the copy signed for the Oculus remote,
+# which reads it from here.
+if get_option('platform') == 'oculus'
+    install_data(
+        'oculus-service' / 'policy.ini',
+        install_dir: get_option('datadir') / 'oculus-service'
+    )
+endif

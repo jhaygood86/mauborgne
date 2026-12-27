@@ -1,6 +1,6 @@
 /*
- * Widget smoke tests. They need a display, so they are skipped on headless
- * builders (e.g. inside the flatpak-builder sandbox).
+ * Widget smoke tests, for both builds. They need a display: a coverage run provides one and treats its
+ * absence as a failure; elsewhere (e.g. inside the flatpak-builder sandbox) they are skipped.
  */
 namespace UiTests {
 
@@ -30,7 +30,11 @@ namespace UiTests {
     }
 
     private bool ready = false;
+#if OCULUS
+    private Gtk.Application? application = null;
+    #else
     private Adw.Application? application = null;
+#endif
 
     private bool init () {
         if (!ready) {
@@ -38,11 +42,19 @@ namespace UiTests {
                 return false;
             }
 
+#if OCULUS
+            Granite.init ();
+#else
             Adw.init ();
+#endif
 
             // WebKit names its sandboxed processes after the default application, which has to be
             // the Flatpak's own id or the portal refuses them. The real app is that application.
+#if OCULUS
+            application = new Gtk.Application ("io.github.jhaygood86.mauborgne", ApplicationFlags.NON_UNIQUE);
+#else
             application = new Adw.Application ("io.github.jhaygood86.mauborgne", ApplicationFlags.NON_UNIQUE);
+#endif
 
             try {
                 application.register (null);
@@ -58,6 +70,12 @@ namespace UiTests {
 
     private bool require_display () {
         if (!init ()) {
+            if (Environment.get_variable ("MAUBORGNE_REQUIRE_DISPLAY") != null) {
+                Test.message ("no display available");
+                Test.fail ();
+                return false;
+            }
+
             Test.skip ("no display available");
             return false;
         }
@@ -348,15 +366,47 @@ namespace UiTests {
         assert_cmpstr (dialog.new_password, CompareOperator.EQ, "a long enough password");
     }
 
-    private void collect_action_rows (Gtk.Widget widget, Gee.List<Adw.ActionRow> rows) {
-        if (widget is Adw.ActionRow) {
-            rows.add ((Adw.ActionRow) widget);
+#if OCULUS
+    private class MenuRow {
+        public CloudMenuRow widget;
+        public string title { get { return widget.title; } }
+        public void activated () {
+            widget.chosen ();
+        }
+    }
+
+    private void collect_action_rows (Gtk.Widget widget, Gee.List<MenuRow> rows) {
+        if (widget is CloudMenuRow) {
+            var row = new MenuRow ();
+            row.widget = (CloudMenuRow) widget;
+            rows.add (row);
         }
 
         for (var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
             collect_action_rows (child, rows);
         }
     }
+#else
+    private class MenuRow {
+        public Adw.ActionRow widget;
+        public string title { get { return widget.title; } }
+        public void activated () {
+            widget.activated ();
+        }
+    }
+
+    private void collect_action_rows (Gtk.Widget widget, Gee.List<MenuRow> rows) {
+        if (widget is Adw.ActionRow) {
+            var row = new MenuRow ();
+            row.widget = (Adw.ActionRow) widget;
+            rows.add (row);
+        }
+
+        for (var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+            collect_action_rows (child, rows);
+        }
+    }
+#endif
 
     private CloudBackupStatus status_of (bool registered, bool exists) {
         return new CloudBackupStatus (registered, exists, exists ? 1700000000 : 0, "cred", exists ? "backup-id" : null);
@@ -373,7 +423,7 @@ namespace UiTests {
         });
 
         Idle.add (() => {
-            var rows = new Gee.ArrayList<Adw.ActionRow> ();
+            var rows = new Gee.ArrayList<MenuRow> ();
             collect_action_rows (dialog, rows);
 
             foreach (var row in rows) {
@@ -445,7 +495,7 @@ namespace UiTests {
         var parent = make_parent ();
         dialog.present (parent);
 
-        var rows = new Gee.ArrayList<Adw.ActionRow> ();
+        var rows = new Gee.ArrayList<MenuRow> ();
         collect_action_rows (dialog, rows);
 
         var titles = new Gee.HashSet<string> ();
@@ -508,6 +558,9 @@ namespace UiTests {
             return;
         }
 
+        // The Broadway display has no OpenGL, which WebKit warns about: not a failure here.
+        var fatal = Log.set_always_fatal (LogLevelFlags.LEVEL_ERROR | LogLevelFlags.LEVEL_CRITICAL);
+
         var redirect = "http://127.0.0.1:50000/callback";
         var parent = make_parent ();
         var dialog = new WebPageDialog ("Sign in", "about:blank", redirect);
@@ -534,17 +587,18 @@ namespace UiTests {
 
         dialog.force_close ();
         parent.destroy ();
+        Log.set_always_fatal (fatal);
     }
 
     // pure functions: these run without a display
     private void test_code_grouping () {
-        assert_cmpstr (OneTimePadView.group_code ("123456"), CompareOperator.EQ, "123 456");
-        assert_cmpstr (OneTimePadView.group_code ("12345678"), CompareOperator.EQ, "1234 5678");
-        assert_cmpstr (OneTimePadView.group_code ("1234567"), CompareOperator.EQ, "123 4567");
+        assert_cmpstr (PadViewBase.group_code ("123456"), CompareOperator.EQ, "123 456");
+        assert_cmpstr (PadViewBase.group_code ("12345678"), CompareOperator.EQ, "1234 5678");
+        assert_cmpstr (PadViewBase.group_code ("1234567"), CompareOperator.EQ, "123 4567");
         // too short or too long to be a code, such as an error message, stays as it is
-        assert_cmpstr (OneTimePadView.group_code ("1234"), CompareOperator.EQ, "1234");
-        assert_cmpstr (OneTimePadView.group_code (""), CompareOperator.EQ, "");
-        assert_cmpstr (OneTimePadView.group_code ("Invalid Secret. Please delete"), CompareOperator.EQ, "Invalid Secret. Please delete");
+        assert_cmpstr (PadViewBase.group_code ("1234"), CompareOperator.EQ, "1234");
+        assert_cmpstr (PadViewBase.group_code (""), CompareOperator.EQ, "");
+        assert_cmpstr (PadViewBase.group_code ("Invalid Secret. Please delete"), CompareOperator.EQ, "Invalid Secret. Please delete");
     }
 
     private void test_avatar_initials () {
@@ -600,6 +654,19 @@ namespace UiTests {
         assert_true (avatar.has_css_class ("pst-avatar-%d".printf (Mauborgne.IssuerAvatar.color_index ("GitHub"))));
     }
 
+#if OCULUS
+    private void collect_placeholder_buttons (Gtk.Widget widget, Gee.List<Gtk.Button> buttons, bool inside) {
+        if (inside && widget is Gtk.Button) {
+            buttons.add ((Gtk.Button) widget);
+            return;
+        }
+
+        for (var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+            collect_placeholder_buttons (child, buttons, inside || widget is Granite.Placeholder);
+        }
+    }
+
+#endif
     private void collect_rows (Gtk.Widget widget, Gee.List<Gtk.ListBoxRow> rows, out Gtk.ListBox? list) {
         list = null;
 
@@ -631,12 +698,19 @@ namespace UiTests {
 
         assert_false (view.has_pad);
 
+#if OCULUS
+        var buttons = new Gee.ArrayList<Gtk.Button> ();
+        collect_placeholder_buttons (view, buttons, false);
+        assert_cmpint (buttons.size, CompareOperator.EQ, 3);
+#else
         var rows = new Gee.ArrayList<Gtk.ListBoxRow> ();
         Gtk.ListBox? list;
         collect_rows (view, rows, out list);
 
         assert_nonnull (list);
         assert_cmpint (rows.size, CompareOperator.EQ, 3);
+
+#endif
 
         var aegis = 0;
         var qr_file = 0;
@@ -645,9 +719,15 @@ namespace UiTests {
         view.add_code_from_qr_code_image_clicked.connect (() => { qr_file++; });
         view.add_code_from_setup_key_clicked.connect (() => { setup_key++; });
 
+#if OCULUS
+        foreach (var button in buttons) {
+            button.clicked ();
+        }
+#else
         list.row_activated (rows[0]);
         list.row_activated (rows[1]);
         list.row_activated (rows[2]);
+#endif
 
         assert_cmpint (aegis, CompareOperator.EQ, 1);
         assert_cmpint (qr_file, CompareOperator.EQ, 1);

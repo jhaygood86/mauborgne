@@ -12,12 +12,11 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
             );
     }
 
-    Xdp.Portal portal;
     Gtk.ListBox pad_list;
     OneTimePadLibrary otp_library;
     OneTimePadView onetimepad_view;
     CloudBackupFlow cloud_flow;
-    KeyFile brand_mapping_file;
+    BrandIcons brand_icons;
     Settings settings;
 
     construct {
@@ -26,8 +25,6 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
 
         default_width = settings.get_int ("window-width");
         default_height = settings.get_int ("window-height");
-
-        portal = new Xdp.Portal();
 
         otp_library = OneTimePadLibrary.get_default ();
         otp_library.changed.connect (bind_pads_to_source_list);
@@ -61,7 +58,7 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         // A dialog rather than a popover menu: popovers stayed visible on screen after closing under WSLg
         var add_pad_button = new Gtk.Button () {
             child = new Adw.ButtonContent () {
-                label = _("Add One Time Pad…"),
+                label = _("Add Passcode…"),
                 icon_name = "list-add-symbolic"
             },
             margin_top = 6,
@@ -103,6 +100,11 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         sidebar.append (new Gtk.Separator (Gtk.Orientation.HORIZONTAL));
         sidebar.append (add_pad_button);
         sidebar.append (cloud_button);
+
+        var apps_button = new Gtk.Button.with_label (_("Connected Apps…"));
+        apps_button.add_css_class ("flat");
+        apps_button.clicked.connect (() => new ConnectedAppsDialog (new AccessList (), new PolkitTrust ()).present (this));
+        sidebar.append (apps_button);
         sidebar.append (sync_label);
         sidebar.add_css_class ("pst-sidebar");
 
@@ -166,8 +168,7 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
 
         content = paned;
 
-        brand_mapping_file = new KeyFile ();
-        brand_mapping_file.load_from_data_dirs("io.github.jhaygood86.mauborgne/brand_mapping.ini", null, KeyFileFlags.NONE);
+        brand_icons = new BrandIcons ();
 
         bind_pads_to_source_list();
 
@@ -186,14 +187,14 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
     }
 
     private void show_add_pad_dialog () {
-        var dialog = new Adw.AlertDialog (_("Add One Time Pad"), null) {
+        var dialog = new Adw.AlertDialog (_("Add Passcode"), null) {
             close_response = "cancel"
         };
         dialog.add_response ("cancel", _("Cancel"));
-        //dialog.add_response ("screenshot", _("Add Pad From Screenshot"));
-        dialog.add_response ("qr-file", _("Add Pad From QR Code Image File"));
-        dialog.add_response ("aegis", _("Add Pad(s) From Aegis Encrypted JSON"));
-        dialog.add_response ("setup-key", _("Add Pad From Setup Key"));
+        //dialog.add_response ("screenshot", _("Add Passcode From Screenshot"));
+        dialog.add_response ("qr-file", _("Add Passcode From QR Code Image File"));
+        dialog.add_response ("aegis", _("Add Passcode(s) From Aegis Encrypted JSON"));
+        dialog.add_response ("setup-key", _("Add Passcode From Setup Key"));
 
         dialog.response.connect ((response) => {
             switch (response) {
@@ -212,65 +213,12 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         dialog.present (this);
     }
 
-    private async File? choose_file (string title) {
-        var dialog = new Gtk.FileDialog () {
-            title = title
-        };
-
-        try {
-            return yield dialog.open (this, null);
-        } catch (Error e) {
-            // dismissed by the user
-            return null;
-        }
-    }
-
     private void add_codes_from_aegis_encrypted_json () {
-        add_codes_from_aegis_encrypted_json_async.begin ();
-    }
-
-    private async void add_codes_from_aegis_encrypted_json_async () {
-        var file = yield choose_file (_("Open Aegis Vault File"));
-
-        if (file != null) {
-            var vault = yield AegisManager.import_from_json_file(file.get_path (), this);
-
-            if (vault != null) {
-                foreach (var entry in vault.entries) {
-                    var otp = new OneTimePad.from_aegis_vault_entry(entry);
-                    otp_library.add.begin(otp);
-                }
-            }
-        }
-    }
-
-    private void add_code_from_screenshot() {
-        acquire_from_screenshot.begin((obj,res) => {
-                var qr_code_uri = acquire_from_screenshot.end(res);
-                print("screenshot uri: %s\n",qr_code_uri);
-
-                if(qr_code_uri.length > 0){
-                    var otp = new OneTimePad.from_uri(qr_code_uri);
-                    otp_library.add.begin(otp);
-                }
-        });
+        Mauborgne.PadImport.choose_aegis_file.begin (this);
     }
 
     private void add_code_from_qr_code_file () {
-        add_code_from_qr_code_file_async.begin ();
-    }
-
-    private async void add_code_from_qr_code_file_async () {
-        var file = yield choose_file (_("Open QR Code Image File"));
-
-        if (file != null) {
-            var qr_code_uri = acquire_from_file (file);
-
-            if(qr_code_uri.length > 0){
-                var otp = new OneTimePad.from_uri(qr_code_uri);
-                otp_library.add.begin(otp);
-            }
-        }
+        Mauborgne.PadImport.choose_qr_code_file.begin (this);
     }
 
     private void add_code_from_setup_key () {
@@ -283,57 +231,14 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         setup_key_dialog.present (this);
     }
 
-    private async string acquire_from_screenshot() {
-        try {
-            var parent_window = Xdp.parent_new_gtk (this);
-            var screenshot_uri = yield portal.take_screenshot(parent_window, Xdp.ScreenshotFlags.INTERACTIVE, null);
-            
-            var file = File.new_for_uri(screenshot_uri);
-            return acquire_from_file (file);
-        } catch (GLib.Error error) {
-            return "";
-        }
-    }
-
-
-    private string acquire_from_file (File file) {
-        var file_stream = file.read ();
-
-        var pixbuf = new Gdk.Pixbuf.from_stream (file_stream);
-
-        var payload = QrHelpers.get_payload_from_pixbuf (pixbuf);
-
-        print("payload: %s\n",payload);
-
-        file_stream.close();
-
-        return payload;
-    }
-
     private void bind_pads_to_source_list() {
         pad_list.remove_all ();
 
-        add_section (_("Time-based One Time Pads"), OneTimePadType.TOTP);
-        add_section (_("Counter-based One Time Pads"), OneTimePadType.HOTP);
+        add_section (_("Time-based Passcodes"), OneTimePadType.TOTP);
+        add_section (_("Counter-based Passcodes"), OneTimePadType.HOTP);
     }
 
     private void add_section (string title, OneTimePadType pad_type) {
-        var issuers = new Gee.ArrayList<string> ();
-        var pads_by_issuer = new Gee.HashMap<string, Gee.List<OneTimePad>> ();
-
-        foreach (var pad in otp_library.get_set ()) {
-            if (pad.pad_type != pad_type) {
-                continue;
-            }
-
-            if (!pads_by_issuer.has_key (pad.issuer)) {
-                issuers.add (pad.issuer);
-                pads_by_issuer[pad.issuer] = new Gee.ArrayList<OneTimePad> ();
-            }
-
-            pads_by_issuer[pad.issuer].add (pad);
-        }
-
         var section_label = new Gtk.Label (title.up ()) {
             xalign = 0,
             margin_top = 12,
@@ -343,10 +248,10 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         section_label.add_css_class ("pst-category");
         pad_list.append (create_header_row (section_label));
 
-        foreach (var issuer in issuers) {
-            pad_list.append (create_issuer_row (issuer));
+        foreach (var group in IssuerGroup.of (otp_library, pad_type)) {
+            pad_list.append (create_issuer_row (group.issuer));
 
-            foreach (var pad in pads_by_issuer[issuer]) {
+            foreach (var pad in group.pads) {
                 var account_label = new Gtk.Label (pad.account_name_display) {
                     xalign = 0,
                     ellipsize = Pango.EllipsizeMode.END,
@@ -384,18 +289,11 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         };
 
         // a known brand gets its logo, everything else a coloured initials avatar
-        var has_icon = false;
+        var brand_icon = brand_icons.icon_name (get_display (), issuer);
 
-        if (brand_mapping_file.has_key("Brand Icons", issuer)) {
-            var brand_icon_name = brand_mapping_file.get_string ("Brand Icons", issuer) + "-symbolic";
-
-            if (has_brand_icon(brand_icon_name)) {
-                box.append (new Gtk.Image.from_icon_name (brand_icon_name));
-                has_icon = true;
-            }
-        }
-
-        if (!has_icon) {
+        if (brand_icon != null) {
+            box.append (new Gtk.Image.from_icon_name (brand_icon));
+        } else {
             box.append (Mauborgne.IssuerAvatar.create (issuer));
         }
 
@@ -453,12 +351,5 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         if (pad != null) {
             onetimepad_view.pad = pad;
         }
-    }
-
-    private bool has_brand_icon (string brand_icon_name) {
-        print ("has brand icon: %s\n", brand_icon_name);
-
-        var icon_theme = Gtk.IconTheme.get_for_display (get_display ());
-        return icon_theme.has_icon (brand_icon_name);
     }
 }

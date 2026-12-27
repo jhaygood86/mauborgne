@@ -68,7 +68,6 @@ qrcodegen_dep = qrcodegen_proj.get_variable('qrcodegen_dep')
 mauborgne_deps = opaque_deps + [
     dependency('gobject-2.0'),
     dependency('gtk4'),
-    dependency('libadwaita-1', version: '>=1.5'),
     dependency('libportal'),
     dependency('libportal-gtk4'),
     dependency('cotp'),
@@ -79,6 +78,9 @@ mauborgne_deps = opaque_deps + [
     meson.get_compiler('vala').find_library('javascriptcore-6.0', dirs: vapi_dir),
     dependency('gee-0.8'),
     dependency('json-glib-1.0'),
+    dependency('gnutls'),
+    meson.get_compiler('vala').find_library('mauborgne-gnutls', dirs: vapi_dir),
+    meson.get_compiler('vala').find_library('posix'),
     quirc_dep,
     meson.get_compiler('vala').find_library('quirc', dirs: vapi_dir),
     qrcodegen_dep,
@@ -87,23 +89,67 @@ mauborgne_deps = opaque_deps + [
     meson.get_compiler('vala').find_library('gcrypt', dirs: vapi_dir)
 ]
 
+# The two builds: Generic (libadwaita and freedesktop.org) and Oculus (Granite and Marble)
+if get_option('platform') == 'oculus'
+    mauborgne_deps += [
+        dependency('granite-9'),
+        dependency('marble-9'),
+    ]
+    add_project_arguments('--define=OCULUS', language: 'vala')
+    view_dir = 'src/Oculus'
+    platform_sources = files(
+        'src/Oculus/Dialog.vala',
+        'src/Oculus/OculusLicense.vala',
+        'src/Oculus/OculusRegistrationDialog.vala',
+        'src/Oculus/RenameDialog.vala',
+    )
+else
+    mauborgne_deps += [dependency('libadwaita-1', version: '>=1.5')]
+    view_dir = 'src/Generic'
+    platform_sources = []
+endif
+
 # Everything except the application entry points, so the tests can build on it
 mauborgne_app_sources = files(
-    'src/Application.vala',
-    'src/MainWindow.vala',
+    view_dir / 'Application.vala',
+    view_dir / 'MainWindow.vala',
 )
 
-mauborgne_sources = files(
+mauborgne_sources = platform_sources + files(
+    view_dir / 'ApprovalDialog.vala',
+    view_dir / 'CloudDialogs.vala',
+    view_dir / 'EditDialog.vala',
+    view_dir / 'ExportWindow.vala',
+    view_dir / 'OneTimePadView.vala',
+    view_dir / 'PasswordPromptDialog.vala',
+    view_dir / 'SetupKeyDialog.vala',
+    view_dir / 'WebPageDialog.vala',
     'src/QrHelpers.vala',
     'src/OneTimePad.vala',
     'src/OneTimePadLibrary.vala',
     'src/Services/AegisManager.vala',
     'src/Services/JsonHelpers.vala',
+    'src/Services/PadImport.vala',
     'src/Services/Models/AegisVault.vala',
     'src/Services/Models/AegisVaultContent.vala',
     'src/CloudBackup/CloudBackupFlow.vala',
     'src/CloudBackup/CloudBackupService.vala',
     'src/CloudBackup/CloudBackupTypes.vala',
+    'src/CloudBackup/CloudItemsCrypto.vala',
+    'src/Credentials/Access.vala',
+    'src/Credentials/CredentialHost.vala',
+    'src/Credentials/CredentialService.vala',
+    'src/Credentials/CredentialStore.vala',
+    'src/Credentials/PasskeyCrypto.vala',
+    'src/Credentials/Passkeys.vala',
+    'src/Credentials/Prompts.vala',
+    'src/Credentials/RelyingParty.vala',
+    'src/Credentials/Trust.vala',
+    'src/Widgets/ApprovalContent.vala',
+    'src/Widgets/ConnectedAppsContent.vala',
+    'src/Items/ItemSnapshot.vala',
+    'src/Items/ItemStore.vala',
+    'src/Items/JsonValue.vala',
     'src/CloudBackup/CloudCrypto.vala',
     'src/CloudBackup/CloudSettings.vala',
     'src/CloudBackup/CloudSyncService.vala',
@@ -114,24 +160,21 @@ mauborgne_sources = files(
     'src/CloudBackup/SyncMerge.vala',
     'src/CloudBackup/SyncSnapshot.vala',
     'src/CloudBackup/Threads.vala',
-    'src/Widgets/CloudDialogs.vala',
-    'src/Widgets/WebPageDialog.vala',
+    'src/Widgets/CloudTypes.vala',
     'src/Widgets/CreatePasswordDialog.vala',
-    'src/Widgets/EditDialog.vala',
     'src/Widgets/IssuerAvatar.vala',
-    'src/Widgets/ExportWindow.vala',
-    'src/Widgets/OneTimePadView.vala',
+    'src/Widgets/Issuers.vala',
+    'src/Widgets/PadViewBase.vala',
     'src/Widgets/PasswordDialog.vala',
-    'src/Widgets/PasswordPromptDialog.vala',
-    'src/Widgets/SetupKeyDialog.vala',
+    'src/Widgets/PortalWebView.vala',
+    'src/Widgets/WebAuthorization.vala',
 )
 
 executable(
     meson.project_name(),
     icon_res,
     config_file,
-    'src/Application.vala',
-    'src/MainWindow.vala',
+    mauborgne_app_sources,
     'src/Main.vala',
     mauborgne_sources,
     dependencies: mauborgne_deps,
@@ -148,6 +191,17 @@ subdir('data')
 subdir('po')
 subdir('tests')
 
+# here rather than in tools/, because valac mislays sources from outside a meson.build's directory
 if get_option('screenshot_tool')
-    subdir('tools')
+    executable(
+        'mauborgne-screenshot',
+        'tools/screenshot.vala',
+        'tests/mock-secrets.vala',
+        icon_res,
+        config_file,
+        mauborgne_app_sources,
+        mauborgne_sources,
+        dependencies: mauborgne_deps,
+        install: false
+    )
 endif

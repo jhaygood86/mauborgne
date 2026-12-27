@@ -14,6 +14,19 @@ int main (string[] args) {
         return !TestSupport.is_missing_bus_warning (domain, message);
     });
 
+    // A private session bus, with a mock keyring on it. Never the user's.
+    var bus = new TestDBus (TestDBusFlags.NONE);
+    // up () hides the runtime dir, where the Broadway display's socket is
+    var runtime_dir = Environment.get_variable ("XDG_RUNTIME_DIR");
+    bus.up ();
+    // it stands in for the system bus too: polkit and app services are mocks on it
+    Environment.set_variable ("DBUS_SYSTEM_BUS_ADDRESS", bus.get_bus_address (), true);
+
+    if (runtime_dir != null) {
+        Environment.set_variable ("XDG_RUNTIME_DIR", runtime_dir, true);
+    }
+    MockSecrets.start (bus.get_bus_address ());
+
     TestSupport.write_library_fixtures ();
 
     OtpTests.register ();
@@ -22,8 +35,20 @@ int main (string[] args) {
     LibraryTests.register ();
     CloudTests.register ();
     CloudServiceTests.register ();
+    ItemTests.register ();
     OpaqueTests.register ();
     UiTests.register ();
+    WindowTests.register ();
+    CredentialTests.register ();
+    CredentialBusTests.register ();
+#if OCULUS
+    OculusAccountTests.register ();
+#endif
 
-    return Test.run ();
+    var result = Test.run ();
+    // stop, and keep the object: its disposal waits for every user of the bus to let go of it
+    bus.stop ();
+    bus.ref ();
+
+    return result;
 }

@@ -83,6 +83,16 @@ namespace CloudServiceTests {
         public string? wrapped_key = null;
         public int64 updated_at = 0;
 
+        public string? items_key = null;
+        public string? items_id = null;
+        public string? items = null;
+        public string? items_wrapped_key = null;
+        public int64 items_updated_at = 0;
+        /** Answer the next items PUTs with a conflict this many times. */
+        public int items_conflicts_to_inject = 0;
+        /** Pretend another device set the items key just before this one tried to. */
+        public string? racing_items_key = null;
+
         /** Answer the next PUTs with a conflict this many times. */
         public int conflicts_to_inject = 0;
 
@@ -184,6 +194,13 @@ namespace CloudServiceTests {
                     }
 
                     status.set_string_member ("credentialId", credential_id);
+                    status.set_boolean_member ("hasItemsKey", items_key != null);
+
+                    if (items_id != null) {
+                        status.set_string_member ("itemsId", items_id);
+                        status.set_string_member ("itemsUpdatedAt", new DateTime.from_unix_utc (items_updated_at).format_iso8601 ());
+                    }
+
                     reply (message, 200, to_json (status));
                     break;
                 case "POST /v1/opaque/register/start":
@@ -201,6 +218,16 @@ namespace CloudServiceTests {
                     if (registered && !has_session (message)) {
                         fail (message, 401, "session_required");
                         break;
+                    }
+
+                    // with an items key, a password change has to bring it re-wrapped
+                    if (registered && items_key != null && !body.has_member ("itemsKey")) {
+                        fail (message, 409, "items_rewrap_required");
+                        break;
+                    }
+
+                    if (body.has_member ("itemsKey")) {
+                        items_key = body.get_string_member ("itemsKey");
                     }
 
                     record = body.get_string_member ("upload");
@@ -282,11 +309,80 @@ namespace CloudServiceTests {
                     backup_id = null;
                     vault = null;
                     wrapped_key = null;
+                    items_key = null;
+                    items_id = null;
+                    items = null;
+                    items_wrapped_key = null;
+                    reply (message, 200, "{\"ok\":true}");
+                    break;
+                case "PUT /v1/items/key":
+                    if (!has_session (message)) {
+                        fail (message, 401, "session_required");
+                        break;
+                    }
+
+                    if (racing_items_key != null) {
+                        items_key = racing_items_key;
+                        racing_items_key = null;
+                    }
+
+                    if (items_key != null) {
+                        fail (message, 409, "items_key_exists");
+                        break;
+                    }
+
+                    items_key = body.get_string_member ("itemsKey");
+                    reply (message, 200, "{\"ok\":true}");
+                    break;
+                case "GET /v1/items":
+                    if (!has_session (message)) {
+                        fail (message, 401, "session_required");
+                        break;
+                    }
+
+                    var stored = new Json.Object ();
+                    set_optional (stored, "itemsKey", items_key);
+                    set_optional (stored, "itemsId", items_id);
+                    set_optional (stored, "items", items);
+                    set_optional (stored, "wrappedKey", items_wrapped_key);
+                    reply (message, 200, to_json (stored));
+                    break;
+                case "PUT /v1/items":
+                    if (!has_session (message)) {
+                        fail (message, 401, "session_required");
+                        break;
+                    }
+
+                    if (items_key == null) {
+                        fail (message, 409, "no_items_key");
+                        break;
+                    }
+
+                    var items_base = body.get_null_member ("baseItemsId") ? null : body.get_string_member ("baseItemsId");
+
+                    if (items_conflicts_to_inject > 0 || items_base != items_id) {
+                        items_conflicts_to_inject = int.max (items_conflicts_to_inject - 1, 0);
+                        fail (message, 409, "conflict");
+                        break;
+                    }
+
+                    items_id = body.get_string_member ("itemsId");
+                    items = body.get_string_member ("items");
+                    items_wrapped_key = body.get_string_member ("wrappedKey");
+                    items_updated_at = new DateTime.now_utc ().to_unix ();
                     reply (message, 200, "{\"ok\":true}");
                     break;
                 default:
                     fail (message, 404, "not_found");
                     break;
+            }
+        }
+
+        private static void set_optional (Json.Object object, string name, string? value) {
+            if (value != null) {
+                object.set_string_member (name, value);
+            } else {
+                object.set_null_member (name);
             }
         }
 
@@ -397,6 +493,13 @@ namespace CloudServiceTests {
         add_async ("/cloud/service_sync_retries_after_conflict", (cb) => test_sync_conflict_retry.begin (cb));
         add_async ("/cloud/service_sync_gives_up_after_conflicts", (cb) => test_sync_conflict_forever.begin (cb));
         add_async ("/cloud/service_sync_requires_registration", (cb) => test_sync_unregistered.begin (cb));
+        add_async ("/cloud/items_change_password", (cb) => test_items_change_password.begin (cb));
+        add_async ("/cloud/items_change_password_without_vault", (cb) => test_items_change_password_alone.begin (cb));
+        add_async ("/cloud/items_back_up_and_restore", (cb) => test_items_back_up.begin (cb));
+        add_async ("/cloud/items_conflicts_are_retried", (cb) => test_items_conflicts.begin (cb));
+        add_async ("/cloud/items_tampered_are_not_overwritten", (cb) => test_items_tampered.begin (cb));
+        add_async ("/cloud/items_newer_version_is_left_alone", (cb) => test_items_newer_version.begin (cb));
+        add_async ("/cloud/items_sync_service", (cb) => test_items_sync_service.begin (cb));
         add_async ("/cloud/license_sign_in", (cb) => test_license_sign_in.begin (cb));
         add_async ("/cloud/license_sign_in_state_mismatch", (cb) => test_sign_in_state_mismatch.begin (cb));
         add_async ("/cloud/license_sign_in_declined", (cb) => test_sign_in_declined.begin (cb));
@@ -1360,5 +1463,263 @@ namespace CloudServiceTests {
         }
 
         assert_cmpstr (store.license, CompareOperator.EQ, expired);
+    }
+
+    // ---- items ---------------------------------------------------------------------------
+
+    private ItemSnapshot sample_items (string id = "one", int64 modified = 1000) {
+        var items = new ItemSnapshot ();
+
+        try {
+            var json = JsonValue.parse ("{\"id\":\"%s\",\"title\":\"secret %s\"}".printf (id, id));
+            items.items.add (new StoredItem (StoredItem.key_for (json), "account", modified, {}, json));
+        } catch (Error e) {
+            Test.fail ();
+        }
+
+        return items;
+    }
+
+    private async void test_items_change_password () {
+        var server = new FakeCloudServer ();
+        var service = service_for (server);
+
+        try {
+            yield service.back_up (PASSWORD, sample_snapshot (), sample_items ());
+            var old_items = server.items;
+            var old_key = server.items_key;
+
+            yield service.change_password (PASSWORD, "an entirely new password");
+
+            // the key is re-wrapped, the items are not re-encrypted
+            assert_cmpstr (server.items_key, CompareOperator.NE, old_key);
+            assert_cmpstr (server.items, CompareOperator.EQ, old_items);
+
+            var restored = yield service.restore ("an entirely new password");
+            assert_cmpint (restored.items.items.size, CompareOperator.EQ, 1);
+            assert_cmpint (restored.snapshot.pads.size, CompareOperator.EQ, 2);
+        } catch (Error e) {
+            Test.message ("%s", e.message);
+            Test.fail ();
+        }
+
+        server.stop ();
+    }
+
+    private async void test_items_change_password_alone () {
+        var server = new FakeCloudServer ();
+        var service = service_for (server);
+
+        try {
+            yield service.back_up (PASSWORD, sample_snapshot (), sample_items ());
+
+            // no vault and nothing uploaded yet, only the key
+            server.backup_id = null;
+            server.items_id = null;
+            server.items = null;
+            var old_key = server.items_key;
+
+            yield service.change_password (PASSWORD, "an entirely new password");
+            assert_cmpstr (server.items_key, CompareOperator.NE, old_key);
+
+            // a key that does not unwrap stops the change before anything is replaced
+            var record = server.record;
+            server.items_key = Base64.encode (new uint8[60]);
+
+            try {
+                yield service.change_password ("an entirely new password", PASSWORD);
+                Test.fail ();
+            } catch (Error e) {
+                expect (e, CloudBackupError.TAMPERED);
+            }
+
+            assert_cmpstr (server.record, CompareOperator.EQ, record);
+        } catch (Error e) {
+            Test.message ("%s", e.message);
+            Test.fail ();
+        }
+
+        server.stop ();
+    }
+
+    private async void test_items_back_up () {
+        var server = new FakeCloudServer ();
+        var service = service_for (server);
+
+        try {
+            var info = yield service.back_up (PASSWORD, sample_snapshot (), sample_items ());
+            assert_cmpstr (info.items_id, CompareOperator.EQ, server.items_id);
+            assert_false (server.items.contains ("secret"));
+
+            // a device with no passcodes keeps the vault and adds to the items
+            var vault_id = server.backup_id;
+            var second = yield service.back_up (PASSWORD, new SyncSnapshot (), sample_items ("two"));
+            assert_null (second.backup_id);
+            assert_cmpstr (server.backup_id, CompareOperator.EQ, vault_id);
+            // the cloud now holds more than this device does
+            assert_null (second.items_id);
+
+            server.requests.clear ();
+            var restored = yield service.restore (PASSWORD);
+            assert_cmpint (restored.items.items.size, CompareOperator.EQ, 2);
+            assert_cmpstr (restored.items_id, CompareOperator.EQ, server.items_id);
+            assert_true (restored.items_updated_at == server.items_updated_at);
+            assert_false (server.saw ("PUT "));
+
+            yield service.delete_backup (PASSWORD);
+            assert_null (server.items);
+        } catch (Error e) {
+            Test.message ("%s", e.message);
+            Test.fail ();
+        }
+
+        server.stop ();
+    }
+
+    private async void test_items_conflicts () {
+        var server = new FakeCloudServer ();
+        var service = service_for (server);
+
+        try {
+            yield service.back_up (PASSWORD, sample_snapshot (), sample_items ());
+
+            server.items_conflicts_to_inject = 2;
+            server.requests.clear ();
+            yield service.back_up (PASSWORD, sample_snapshot (), sample_items ("two"));
+
+            var downloads = 0;
+
+            foreach (var request in server.requests) {
+                if (request == "GET /v1/items") {
+                    downloads++;
+                }
+            }
+
+            assert_cmpint (downloads, CompareOperator.EQ, 3);
+            assert_cmpint ((yield service.restore (PASSWORD)).items.items.size, CompareOperator.EQ, 2);
+
+            server.items_conflicts_to_inject = 100;
+
+            try {
+                yield service.back_up (PASSWORD, sample_snapshot (), sample_items ("three"));
+                Test.fail ();
+            } catch (Error e) {
+                expect (e, CloudBackupError.CONFLICT);
+            }
+
+            // another device creating the key first: ours is dropped, theirs is used
+            var theirs = server.items_key;
+            server.items_conflicts_to_inject = 0;
+            server.items_key = null;
+            server.items_id = null;
+            server.items = null;
+            server.racing_items_key = theirs;
+
+            yield service.back_up (PASSWORD, sample_snapshot (), sample_items ("four"));
+            assert_cmpstr (server.items_key, CompareOperator.EQ, theirs);
+            assert_cmpint ((yield service.restore (PASSWORD)).items.items.size, CompareOperator.EQ, 1);
+        } catch (Error e) {
+            Test.message ("%s", e.message);
+            Test.fail ();
+        }
+
+        server.stop ();
+    }
+
+    private async void test_items_tampered () {
+        var server = new FakeCloudServer ();
+        var service = service_for (server);
+
+        try {
+            yield service.back_up (PASSWORD, sample_snapshot (), sample_items ());
+        } catch (Error e) {
+            Test.fail ();
+        }
+
+        var blob = Base64.decode (server.items);
+        blob[blob.length - 1] ^= 1;
+        server.items = Base64.encode (blob);
+        var tampered = server.items;
+
+        try {
+            yield service.back_up (PASSWORD, sample_snapshot (), sample_items ("two"));
+            Test.fail ();
+        } catch (Error e) {
+            expect (e, CloudBackupError.TAMPERED);
+        }
+
+        assert_cmpstr (server.items, CompareOperator.EQ, tampered);
+
+        try {
+            yield service.restore (PASSWORD);
+            Test.fail ();
+        } catch (Error e) {
+            expect (e, CloudBackupError.TAMPERED);
+        }
+
+        server.stop ();
+    }
+
+    private async void test_items_newer_version () {
+        var server = new FakeCloudServer ();
+        var service = service_for (server);
+
+        try {
+            yield service.back_up (PASSWORD, sample_snapshot (), sample_items ());
+
+            // authentic, but from a format this version does not know
+            var login_key = new FakeOpaqueClient ().login_finish (Mauborgne.CloudCrypto.password_bytes (PASSWORD),
+                                                                  new uint8[0], Base64.decode (server.record), new uint8[0]).export_key;
+            var wrap_key = Mauborgne.CloudCrypto.derive_items_wrap_key (login_key);
+            var master = Mauborgne.CloudCrypto.unwrap_items_master_key (wrap_key, Base64.decode (server.items_key), server.credential_id);
+            var sealed_items = Mauborgne.CloudCrypto.seal_items (master, """{"version":{"major":2},"accounts":[]}""",
+                                                                 server.credential_id, server.items_id);
+            server.items = sealed_items.items;
+            server.items_wrapped_key = Base64.encode (sealed_items.wrapped_key);
+
+            yield service.back_up (PASSWORD, sample_snapshot (), sample_items ("two"));
+            Test.fail ();
+        } catch (Error e) {
+            expect (e, CloudBackupError.SERVER);
+        }
+
+        server.stop ();
+    }
+
+    private async void test_items_sync_service () {
+        var server = new FakeCloudServer ();
+        var service = service_for (server);
+        var settings = new MemoryCloudSettings ();
+        var store = new MemoryItemStore ();
+        var library = OneTimePadLibrary.get_default ();
+        var sync = new CloudSyncService (service, library, settings, new MemorySyncPasswordStore (), store);
+
+        try {
+            yield service.back_up (PASSWORD, sample_snapshot ());
+
+            store.save (sample_items ());
+            yield sync.enable (PASSWORD);
+
+            assert_nonnull (server.items_id);
+            assert_cmpstr (settings.last_items_id, CompareOperator.EQ, server.items_id);
+            assert_true (settings.last_items_updated_at > 0);
+
+            // another device adds one
+            yield service.back_up (PASSWORD, sample_snapshot (), sample_items ("two"));
+            yield sync.sync_now ();
+            assert_cmpint (store.load ().items.size, CompareOperator.EQ, 2);
+            assert_cmpstr (settings.last_items_id, CompareOperator.EQ, server.items_id);
+
+            // nothing changed: the status is all that is asked for
+            server.requests.clear ();
+            yield sync.sync_now ();
+            assert_cmpint (server.requests.size, CompareOperator.EQ, 1);
+        } catch (Error e) {
+            Test.message ("%s", e.message);
+            Test.fail ();
+        }
+
+        sync.disable ();
+        server.stop ();
     }
 }

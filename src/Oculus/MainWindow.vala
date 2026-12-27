@@ -1,0 +1,284 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-FileCopyrightText: 2021 Justin Haygood <jhaygood86@gmail.com>
+ */
+
+/** An account in the sidebar. */
+public class Mauborgne.PadItem : Marble.SourceList.Item {
+    public OneTimePad pad { get; private set; }
+
+    public PadItem (OneTimePad pad) {
+        base (pad.account_name_display);
+        this.pad = pad;
+    }
+}
+
+/** An issuer, renamed by right click. */
+public class Mauborgne.IssuerItem : Marble.SourceList.ExpandableItem {
+    public string issuer { get; private set; }
+
+    public IssuerItem (string issuer, string name) {
+        base (name);
+        this.issuer = issuer;
+    }
+
+    public override Menu? get_context_menu () {
+        var menu = new Menu ();
+        menu.append (_("Rename…"), "win.rename-issuer::" + issuer);
+
+        return menu;
+    }
+}
+
+public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
+
+    private OneTimePadLibrary otp_library;
+    private OneTimePadView onetimepad_view;
+    private CloudBackupFlow cloud_flow;
+    private BrandIcons brand_icons;
+    private Settings settings;
+    private Marble.SourceList source_list;
+    private OneTimePad? selected_pad = null;
+
+    public MainWindow (Gtk.Application application) {
+        Object (
+            application: application,
+            icon_name: "io.github.jhaygood86.mauborgne",
+            title: _("Mauborgne")
+        );
+    }
+
+    construct {
+        settings = new GLib.Settings ("io.github.jhaygood86.mauborgne");
+
+        default_width = settings.get_int ("window-width");
+        default_height = settings.get_int ("window-height");
+
+        otp_library = OneTimePadLibrary.get_default ();
+        otp_library.changed.connect (bind_pads_to_source_list);
+        brand_icons = new BrandIcons ();
+        cloud_flow = new CloudBackupFlow (this, otp_library, settings);
+
+        add_actions ();
+
+        var brand = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        brand.append (new Gtk.Image.from_icon_name ("io.github.jhaygood86.mauborgne") {
+            pixel_size = 24
+        });
+        var wordmark = new Gtk.Label (_("Mauborgne"));
+        wordmark.add_css_class ("pst-wordmark");
+        brand.append (wordmark);
+
+        var layout = Gtk.Settings.get_default ().gtk_decoration_layout ?? "close:";
+        var colon = layout.index_of_char (':');
+
+        var sidebar_header = new Gtk.HeaderBar () {
+            title_widget = brand,
+            show_title_buttons = true,
+            decoration_layout = (colon < 0 ? layout : layout.substring (0, colon)) + ":"
+        };
+        sidebar_header.add_css_class ("flat");
+
+        source_list = new Marble.SourceList () {
+            vexpand = true,
+            select_on_secondary_click = false
+        };
+        source_list.item_selected.connect ((item) => {
+            var pad_item = item as Mauborgne.PadItem;
+
+            if (pad_item != null) {
+                selected_pad = pad_item.pad;
+                onetimepad_view.pad = pad_item.pad;
+            }
+        });
+
+        var add_menu = new Menu ();
+        add_menu.append (_("Add Passcode From QR Code Image File"), "win.add-qr-file");
+        add_menu.append (_("Add Passcode(s) From Aegis Encrypted JSON"), "win.add-aegis");
+        add_menu.append (_("Add Passcode From Setup Key"), "win.add-setup-key");
+
+        var add_content = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        add_content.append (new Gtk.Image.from_icon_name ("list-add-symbolic"));
+        add_content.append (new Gtk.Label (_("Add Passcode…")));
+
+        var add_button = new Gtk.MenuButton () {
+            child = add_content,
+            menu_model = add_menu,
+            direction = Gtk.ArrowType.UP
+        };
+        add_button.add_css_class ("flat");
+
+        var cloud_button = new Gtk.Button.from_icon_name ("weather-overcast-symbolic") {
+            tooltip_text = _("Cloud Backup…")
+        };
+        cloud_button.clicked.connect (() => cloud_flow.show.begin ());
+
+        var action_bar = new Gtk.ActionBar ();
+        action_bar.add_css_class ("flat");
+        action_bar.pack_start (add_button);
+        action_bar.pack_end (cloud_button);
+
+        var apps_button = new Gtk.Button.from_icon_name ("application-x-addon-symbolic") {
+            tooltip_text = _("Connected Apps…")
+        };
+        apps_button.clicked.connect (() => {
+            new ConnectedAppsDialog (new AccessList (), new AppServicesTrust ()).present (this);
+        });
+        action_bar.pack_end (apps_button);
+
+        var sync_label = new Gtk.Label (cloud_flow.sync.status.state == SyncState.OFF ? "" : cloud_flow.sync.status.text) {
+            xalign = 0,
+            margin_start = 12,
+            margin_bottom = 3,
+            ellipsize = Pango.EllipsizeMode.END
+        };
+        sync_label.add_css_class ("pst-sync-status");
+        cloud_flow.sync.status_changed.connect ((status) => {
+            sync_label.label = status.state == SyncState.OFF ? "" : status.text;
+        });
+
+        var sidebar = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+        sidebar.append (sidebar_header);
+        sidebar.append (source_list);
+        sidebar.append (sync_label);
+        sidebar.append (action_bar);
+        sidebar.add_css_class ("pst-sidebar");
+        sidebar.add_css_class ("sidebar");
+
+        onetimepad_view = new OneTimePadView ();
+        onetimepad_view.add_code_from_aegis_clicked.connect (() => activate_action ("add-aegis", null));
+        onetimepad_view.add_code_from_qr_code_image_clicked.connect (() => activate_action ("add-qr-file", null));
+        onetimepad_view.add_code_from_setup_key_clicked.connect (() => activate_action ("add-setup-key", null));
+        onetimepad_view.code_retrieved.connect (() => otp_library.save.begin (onetimepad_view.pad));
+        onetimepad_view.export_pad_as_aegis.connect ((pad) => otp_library.export.begin (pad, this));
+        onetimepad_view.export_all_pads_as_aegis.connect (() => otp_library.export_all.begin (this));
+        onetimepad_view.delete_requested.connect ((pad) => {
+            selected_pad = null;
+            otp_library.remove.begin (pad, (obj, res) => {
+                otp_library.remove.end (res);
+                bind_pads_to_source_list ();
+            });
+        });
+        onetimepad_view.save_requested.connect ((pad) => {
+            otp_library.save.begin (pad, (obj, res) => {
+                otp_library.save.end (res);
+                bind_pads_to_source_list ();
+            });
+        });
+
+        var paned = new Gtk.Paned (Gtk.Orientation.HORIZONTAL) {
+            start_child = sidebar,
+            end_child = onetimepad_view,
+            resize_start_child = false,
+            shrink_start_child = false,
+            shrink_end_child = false
+        };
+        paned.position = settings.get_int ("pad-list-width");
+        paned.notify["position"].connect (() => settings.set_int ("pad-list-width", paned.position));
+
+        child = paned;
+        // each pane brings its own header
+        titlebar = new Gtk.Grid () {
+            visible = false
+        };
+
+        bind_pads_to_source_list ();
+
+        // sync once the window is up, without making it wait for the network
+        Idle.add (() => {
+            cloud_flow.sync.start ();
+            return Source.REMOVE;
+        });
+
+        close_request.connect (() => {
+            settings.set_int ("window-width", get_width ());
+            settings.set_int ("window-height", get_height ());
+
+            return false;
+        });
+    }
+
+    private void add_actions () {
+        var qr = new SimpleAction ("add-qr-file", null);
+        qr.activate.connect (() => Mauborgne.PadImport.choose_qr_code_file.begin (this));
+        add_action (qr);
+
+        var aegis = new SimpleAction ("add-aegis", null);
+        aegis.activate.connect (() => Mauborgne.PadImport.choose_aegis_file.begin (this));
+        add_action (aegis);
+
+        var setup_key = new SimpleAction ("add-setup-key", null);
+        setup_key.activate.connect (() => {
+            var dialog = new SetupKeyDialog ();
+            dialog.save_requested.connect ((otp) => otp_library.add.begin (otp));
+            dialog.present (this);
+        });
+        add_action (setup_key);
+
+        var rename = new SimpleAction ("rename-issuer", VariantType.STRING);
+        rename.activate.connect ((parameter) => rename_issuer (parameter.get_string ()));
+        add_action (rename);
+
+        var copy = new SimpleAction ("copy-code", null);
+        copy.activate.connect (() => onetimepad_view.copy ());
+        add_action (copy);
+
+        var edit = new SimpleAction ("edit-passcode", null);
+        edit.activate.connect (() => onetimepad_view.edit ());
+        add_action (edit);
+
+        var app = application as Gtk.Application;
+
+        if (app != null) {
+            app.set_accels_for_action ("win.copy-code", { "<Control>c" });
+            app.set_accels_for_action ("win.edit-passcode", { "F2" });
+        }
+    }
+
+    private void bind_pads_to_source_list () {
+        source_list.root.clear ();
+
+        add_section (_("Time-based Passcodes"), OneTimePadType.TOTP);
+        add_section (_("Counter-based Passcodes"), OneTimePadType.HOTP);
+    }
+
+    private void add_section (string title, OneTimePadType pad_type) {
+        var section = new Marble.SourceList.ExpandableItem (title) {
+            selectable = false,
+            collapsible = false
+        };
+        source_list.root.add (section);
+
+        foreach (var group in IssuerGroup.of (otp_library, pad_type)) {
+            var issuer = new Mauborgne.IssuerItem (group.issuer, otp_library.get_issuer_display_name (group.issuer)) {
+                selectable = false,
+                editable = true
+            };
+            var issuer_name = group.issuer;
+            issuer.edited.connect ((name) => otp_library.set_issuer_display_name (issuer_name, name));
+
+            var brand_icon = brand_icons.icon_name (get_display (), group.issuer);
+            issuer.icon = new ThemedIcon (brand_icon ?? "avatar-default-symbolic");
+            section.add (issuer);
+
+            foreach (var pad in group.pads) {
+                var item = new Mauborgne.PadItem (pad);
+                issuer.add (item);
+
+                if (pad == selected_pad) {
+                    source_list.selected = item;
+                }
+            }
+
+            issuer.expand_all ();
+        }
+
+        section.expand_all ();
+    }
+
+    private void rename_issuer (string issuer) {
+        var dialog = new Mauborgne.RenameDialog (otp_library.get_issuer_display_name (issuer));
+        dialog.renamed.connect ((name) => otp_library.set_issuer_display_name (issuer, name));
+        dialog.present (this);
+    }
+}

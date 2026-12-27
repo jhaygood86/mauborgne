@@ -4,7 +4,6 @@ namespace QrHelpers {
         var width = pixbuf.width;
         var height = pixbuf.height;
 
-        print("pixbuf size: %d x %d\n", width, height);
 
         var qr_pixels = pixbuf.get_pixels_with_length ();
 
@@ -19,7 +18,6 @@ namespace QrHelpers {
 
         var count = qr_recognizer.count();
 
-        print("recognized qr codes: %d\n",count);
 
         if (count == 1) {
             Quirc.Code code;
@@ -36,7 +34,6 @@ namespace QrHelpers {
             }
 
             if (err != Quirc.DecodeError.SUCCESS) {
-                print("qr code could not be decoded\n");
                 return "";
             }
 
@@ -45,7 +42,6 @@ namespace QrHelpers {
             payload_builder.append_len ((string)data.payload, data.payload_len);
             string payload = payload_builder.str;
 
-            print("qr code payload: %s\n",payload);
 
             return payload;
         }

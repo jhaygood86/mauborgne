@@ -231,6 +231,24 @@ public class LicenseService : Object, LicenseProvider {
         last_renew_token = null;
     }
 
+#if OCULUS
+    // ---- Oculus account ------------------------------------------------------------------
+
+    public string portal_base { get { return portal_url; } }
+
+    /** Stores a license the Portal issued outside sign_in (). False if it is not one. */
+    public bool adopt (string token) {
+        if (read_claims (token) == null) {
+            return false;
+        }
+
+        store.save (token);
+        last_renew_token = null;
+
+        return true;
+    }
+
+#endif
     // ---- protocol ------------------------------------------------------------------------
 
     private string authorize_url (string client_id, string redirect, string challenge, string state) {

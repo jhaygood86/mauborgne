@@ -117,7 +117,6 @@ public class OneTimePadLibrary : Object {
 
         var dst_file_name = Path.build_filename(Environment.get_user_data_dir(), file_name);
 
-        print("deleting file: %s\n",dst_file_name);
 
         var file = File.new_for_path (dst_file_name);
 
@@ -287,7 +286,6 @@ public class OneTimePadLibrary : Object {
 
         var vault_json = yield AegisManager.export_to_json_string(parent_window, vault_content);
 
-        print("json to save: %s\n", vault_json);
 
         if (vault_json == null) {
             return;
@@ -364,7 +362,6 @@ public class OneTimePadLibrary : Object {
 
 		        var src_file_name = Path.build_filename(Environment.get_user_data_dir(), info.get_name());
 
-		        print("file: %s\n",src_file_name);
 		        
 		        var key_file = new KeyFile ();
 		        key_file.load_from_file(src_file_name, KeyFileFlags.NONE);
@@ -386,7 +383,6 @@ public class OneTimePadLibrary : Object {
 		        } else {
     		        var otp = new OneTimePad.from_keyfile(key_file);
 		        
-		            print("otp issuer: %s\n",otp.issuer);
 
                     pads_set.add(otp);
                     saved_modified[otp] = otp.modified_at;

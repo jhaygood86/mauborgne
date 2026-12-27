@@ -15,9 +15,9 @@
 ## Features
 
 * **TOTP and HOTP codes** with SHA-1, SHA-256 and SHA-512, shown large with a countdown, one click to copy
-* **Secrets in your keyring**: pad secrets are stored with libsecret (the Flatpak secrets portal in the sandbox), never in plain files
-* **Add pads** from a QR code image, a setup key, or an Aegis vault
-* **Export** a pad as a QR code, or any or all pads as an encrypted Aegis vault
+* **Secrets in your keyring**: passcode secrets are stored with libsecret (the Flatpak secrets portal in the sandbox), never in plain files
+* **Add passcodes** from a QR code image, a setup key, or an Aegis vault
+* **Export** a passcode as a QR code, or any or all passcodes as an encrypted Aegis vault
 * **Cloud Backup** (optional, $10 per year; the app itself is free): end to end encrypted backup and automatic sync with the Mauborgne apps for Windows and Android. Your cloud password never leaves your device
 * **Sandboxed**: runs as a Flatpak with only the access it needs
 
@@ -46,40 +46,73 @@ configured too.
 
 ## Building and Installation
 
-You'll need the following dependencies:
+There are two builds of the app from the same source:
 
-* gobject-2.0 >= 2.66
-* gtk4
-* libadwaita-1 >= 1.5
-* libportal-gtk4
-* libsoup-3.0
-* webkitgtk-6.0
-* cotp
-* libsecret-1
-* gee-0.8
-* json-glib-1.0
-* libgcrypt
-* cargo (optional, for Cloud Backup's OPAQUE client; without it Cloud Backup is unavailable)
-
-Run `meson setup build` to configure the build environment. Change to the build directory and run `ninja` to build
+| Build | Looks like | Built on | Manifest |
+|---|---|---|---|
+| Generic | libadwaita | GNOME 51 | `io.github.jhaygood86.mauborgne.yml` |
+| Oculus | Granite and Marble | Oculus SDK 27.0 (Oculus Desktop) | `io.github.jhaygood86.mauborgne.oculus.yml` |
 
 ```bash
-meson setup build --prefix=/usr
-cd build
-ninja
+flatpak run org.flatpak.Builder --user --install-deps-from=flathub --install --force-clean build-generic io.github.jhaygood86.mauborgne.yml
 ```
-
-To install, use `ninja install`, then execute with `io.github.jhaygood86.mauborgne`
-
-You can also build and run with flatpak, which already has all of its dependencies defined as well
 
 ```bash
-flatpak-builder build  io.github.jhaygood86.mauborgne.yml --user --install --force-clean
-flatpak run io.github.jhaygood86.mauborgne
+flatpak run org.flatpak.Builder --user --install --force-clean build-oculus io.github.jhaygood86.mauborgne.oculus.yml
 ```
 
-Run the tests with `meson test -C build`. A few of them need a Secret Service and are skipped unless
-`MAURBORGNE_TEST_SECRET_SERVICE=1` is set.
+Without Flatpak, run `meson setup build` (add `-Dplatform=oculus` for the Oculus build) and `meson compile -C build`.
+The Generic build needs gtk4, libadwaita-1 >= 1.5, libportal-gtk4, libsoup-3.0, webkitgtk-6.0, cotp, libsecret-1,
+gee-0.8, json-glib-1.0, libgcrypt and, optionally, cargo (without it Cloud Backup is unavailable). The Oculus build
+needs granite-9 and marble-9 instead of libadwaita.
+
+## Tests
+
+The tests use a private D-Bus session with a mock keyring and draw on a private Broadway display, so they never
+touch your keyring or open windows. Build the dependencies once, then run them in the SDK; the number is the line
+coverage below which the run fails.
+
+```bash
+flatpak run org.flatpak.Builder --user --force-clean --stop-at=mauborgne build-dev io.github.jhaygood86.mauborgne.yml
+```
+
+The OPAQUE client is built offline, so fetch its crates once:
+
+```bash
+flatpak build --share=network --filesystem="$PWD" --env=CARGO_HOME="$PWD/_build/cargo" --env=PATH=/usr/bin:/usr/lib/sdk/rust-stable/bin build-dev cargo fetch --locked --manifest-path subprojects/opaque-bridge/Cargo.toml
+```
+
+```bash
+build-aux/in-sdk.sh build-aux/test.sh _build/generic 80
+```
+
+For the Oculus build (its test manifest adds `dbus-daemon`, which the Oculus SDK does not ship):
+
+```bash
+flatpak run org.flatpak.Builder --user --force-clean --stop-at=mauborgne build-oculus-dev io.github.jhaygood86.mauborgne.oculus.test.yml
+```
+
+```bash
+BUILD_DIR=build-oculus-dev build-aux/in-sdk.sh build-aux/test.sh _build/oculus 80 -Dplatform=oculus
+```
+
+## Passwords and passkeys for other apps
+
+Other apps can look up and save passwords, and sign in with passkeys, over D-Bus, with your permission for each. Passkey
+private keys are never handed out. See [docs/credentials-api.md](docs/credentials-api.md).
+
+* **Generic**: for Flatpak apps. Apps cannot be identified, so every request is confirmed with your password. This needs
+  one file on the host, which a Flatpak cannot install itself: `sh host/install.sh`. Without it the API refuses
+  requests and the rest of the app works as usual.
+* **Oculus**: for Flatpak apps and programs that came with the system. Allow Mauborgne to identify other apps and to
+  confirm it is you (on its page in Software); apps can then be always allowed, and removed again under Connected Apps.
+  These permissions are honoured only for the copy installed from the Oculus Apps source.
+
+## Cloud Backup sign-in on Oculus
+
+The Oculus edition gets its Cloud Backup license through the Oculus Desktop account in Online Accounts. The first time,
+Online Accounts asks whether to allow Mauborgne. Without an account it offers to add one, or to sign in on the Customer
+Portal as the Generic edition does.
 
 ## Translations
 

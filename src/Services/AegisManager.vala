@@ -89,7 +89,6 @@ public class AegisManager {
 
         var data = buffer_to_string (decrypted);
 
-        print("json %s\n", data);
 
         return parse_vault_content (data);
     }
@@ -120,11 +119,8 @@ public class AegisManager {
         var password_slot = create_password_slot ();
         var derived_key = derive_key(password_slot, passphrase);
 
-        print("creating json vault db contents\n");
         var content_json = content.to_json ();
-        print("%s\n",content_json);
 
-        print ("encryypting master key using passphrase...\n");
 
         encrypt_master_key(password_slot, key, derived_key);
 
@@ -133,7 +129,6 @@ public class AegisManager {
 
         vault.header.slots.add (password_slot);
 
-        print ("encrypting data using master key...\n");
 
         encrypt_data (vault, key, content_json.data);
 
@@ -176,7 +171,6 @@ public class AegisManager {
 
         var buffer = new uint8[32];
 
-        print("salt: %s\n", password_slot.salt);
 
         var passphrase = (uint8[])passphrase_value.to_utf8();
         var salt = hex_to_bytes(password_slot.salt);
@@ -200,13 +194,13 @@ public class AegisManager {
         var error = aes.set_key (master_key);
 
         if (error != 0) {
-            print(error.to_string());
+            debug ("%s", error.to_string ());
         }
 
         error = aes.set_iv (nonce);
 
         if (error != 0) {
-            print(error.to_string());
+            debug ("%s", error.to_string ());
             return null;
         }
 
@@ -246,7 +240,6 @@ public class AegisManager {
         aes.set_key(master_key);
         aes.set_iv(nonce);
 
-        print("data size: %d\n", data.length);
 
         uchar[] buffer = new uchar[data.length];
 

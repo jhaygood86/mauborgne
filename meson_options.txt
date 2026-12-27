@@ -1,2 +1,4 @@
 option('screenshot_tool', type: 'boolean', value: false,
        description: 'Build mauborgne-screenshot, a developer tool that renders the main window to a PNG')
+option('platform', type: 'combo', choices: ['generic', 'oculus'], value: 'generic',
+    description: 'generic: libadwaita and freedesktop.org. oculus: Granite and Marble from the Oculus SDK.')

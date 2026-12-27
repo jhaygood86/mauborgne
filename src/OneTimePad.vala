@@ -49,7 +49,6 @@ public class OneTimePad : Object {
         secret = secret_key_value;
         note = secret_key_note;
         
-        print("issuer: %s\n",issuer);
     }
 
     public OneTimePad.from_uri(string uri) throws GLib.UriError {
@@ -64,7 +63,6 @@ public class OneTimePad : Object {
         if (parsed_uri.get_scheme() == "otpauth") {
             var format = parsed_uri.get_host().down ();
             
-            print("format: %s\n",format);
             
             if (format == "totp") {
                 pad_type = OneTimePadType.TOTP;
@@ -80,22 +78,18 @@ public class OneTimePad : Object {
                 account_name = account_name.substring(1);
             }
             
-            print("account name: %s\n",account_name);
             
             issuer = parsed_uri.get_user();
             
-            print("issuer: %s\n",issuer);
             
             var uri_params = Uri.parse_params(parsed_uri.get_query());
             
             if(uri_params.contains ("secret")){
                 secret = uri_params["secret"];
-                print("secret: %s\n",secret);
             }
             
             if(uri_params.contains ("issuer")){
                 issuer = uri_params["issuer"];
-                print("issuer: %s\n",issuer);
             }
  
             if(uri_params.contains ("algorithm")){
@@ -206,7 +200,7 @@ public class OneTimePad : Object {
         }
 
         if (info == null) {
-            throw new OneTimePadError.UNKNOWN_PAD_TYPE(_("Cannot determine pad type"));
+            throw new OneTimePadError.UNKNOWN_PAD_TYPE(_("Cannot determine passcode type"));
         }
 
         issuer = entry.issuer;
@@ -450,7 +444,6 @@ public class OneTimePad : Object {
         }
 
         if (code == null) {
-            print("Error Code: %d\n", error);
         }
 
         return code;
@@ -475,7 +468,6 @@ public class OneTimePad : Object {
     public async void save_secret () {
         if (secret != null) {
 
-            print("storing secret using libsecret...\n");
 
             var existing_secret = yield lookup_secret();
 
@@ -486,7 +478,6 @@ public class OneTimePad : Object {
             yield store_secret(secret);
             secret = null;
 
-            print("secret stored successfully\n");
         }
     }
 

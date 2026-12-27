@@ -3,8 +3,8 @@
   <schema path="/io/github/jhaygood86/mauborgne/" id="io.github.jhaygood86.mauborgne">
     <key name="pad-list-width" type="i">
       <default>300</default>
-      <summary>Pad List Width</summary>
-      <description>Stores the width of the pad list</description>
+      <summary>Passcode List Width</summary>
+      <description>Stores the width of the passcode list</description>
     </key>
     <key name="window-width" type="i">
       <default>1280</default>
@@ -26,10 +26,20 @@
       <summary>Last cloud backup time</summary>
       <description>When the newest Cloud Backup this device has seen was made (Unix seconds)</description>
     </key>
+    <key name="cloud-last-items-id" type="s">
+      <default>""</default>
+      <summary>Last cloud items id</summary>
+      <description>The passkeys, passwords and other items last exchanged with the Cloud Backup</description>
+    </key>
+    <key name="cloud-last-items-updated-at" type="x">
+      <default>0</default>
+      <summary>Last cloud items time</summary>
+      <description>When the items in the Cloud Backup were last uploaded (Unix seconds)</description>
+    </key>
     <key name="cloud-sync-enabled" type="b">
       <default>false</default>
       <summary>Automatic cloud sync</summary>
-      <description>Keep the pads on this device in step with the Cloud Backup</description>
+      <description>Keep the passcodes on this device in step with the Cloud Backup</description>
     </key>
     <key name="cloud-sync-dirty" type="b">
       <default>false</default>

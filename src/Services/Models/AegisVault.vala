@@ -72,7 +72,6 @@ public class AegisVault : Object {
                     var slot_instance_object = node.get_object ();
                     var slot_type = slot_instance_object.get_int_member ("type");
 
-                    print("slot type: %lld\n", slot_type);
 
                     if (slot_type == 0 || slot_type == 2) {
                         var raw_slot = Json.gobject_deserialize(typeof(AegisRawSlot), node) as AegisRawSlot;

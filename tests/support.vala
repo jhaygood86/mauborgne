@@ -59,18 +59,9 @@ namespace TestSupport {
         }
     }
 
-    /** The tests that talk to the Secret Service need a real, unlocked keyring. */
+    /** The mock Secret Service on the private test bus is always there. */
     public bool secret_service_enabled () {
-        if (Environment.get_variable ("MAURBORGNE_TEST_SECRET_SERVICE") != "1") {
-            return false;
-        }
-
-        try {
-            Secret.Service.get_sync (Secret.ServiceFlags.NONE, null);
-            return true;
-        } catch (Error e) {
-            return false;
-        }
+        return true;
     }
 
     /** Warnings about the session bus and input methods that headless environments always print. */
@@ -79,7 +70,9 @@ namespace TestSupport {
             return true;
         }
 
-        return message.contains ("session bus") || message.contains ("ibus");
+        // Granite asks the settings portal for the colour scheme; the private test bus has none
+        return message.contains ("session bus") || message.contains ("ibus")
+            || message.contains ("org.freedesktop.portal.Desktop was not provided");
     }
 
     /** True if a session bus can be reached; WebKit needs one for its sandbox. */

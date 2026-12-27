@@ -71,13 +71,6 @@ namespace Mauborgne.CloudUi {
         }
     }
 
-    /** The "sign in or sign up" prompt after a license problem. */
-    public enum SignInChoice {
-        NOT_NOW,
-        SIGN_IN,
-        SIGN_UP
-    }
-
     public async SignInChoice prompt_sign_in (Gtk.Widget parent, bool expired) {
         var dialog = new Adw.AlertDialog (
             expired ? _("Your subscription has expired") : _("Sign in to Cloud Backup"),
@@ -114,15 +107,6 @@ namespace Mauborgne.CloudUi {
 
         return (yield dialog.choose (parent, null)) == "sign-up";
     }
-}
-
-public enum CloudPasswordMode {
-    /** Back up, restore or delete with the existing password. */
-    ENTER,
-    /** First backup: choose a password and confirm it. */
-    CREATE,
-    /** Replace the password: the current one, then the new one twice. */
-    CHANGE
 }
 
 /** Asks for the cloud password, following the password policy for new passwords. */
@@ -191,17 +175,6 @@ public class CloudPasswordDialog : PasswordPromptDialog {
     }
 }
 
-public enum CloudBackupChoice {
-    NONE,
-    BACK_UP,
-    RESTORE,
-    CHANGE_PASSWORD,
-    DELETE,
-    SYNC_NOW,
-    TURN_SYNC_ON,
-    TURN_SYNC_OFF
-}
-
 /** Cloud Backup home: the status and the things you can do. */
 public class CloudBackupMenuDialog : Adw.Dialog {
 
@@ -219,7 +192,9 @@ public class CloudBackupMenuDialog : Adw.Dialog {
         content_width = 420;
 
         var status_text = backup_status.backup_exists
-            ? _("Last backup: %s").printf (new DateTime.from_unix_utc (backup_status.updated_at).to_local ().format ("%c"))
+            // the newer of the vault and the items
+            ? _("Last backup: %s").printf (new DateTime.from_unix_utc (
+                int64.max (backup_status.updated_at, backup_status.items_updated_at)).to_local ().format ("%c"))
             : _("No backup yet");
 
         var status_group = new Adw.PreferencesGroup ();
@@ -229,10 +204,10 @@ public class CloudBackupMenuDialog : Adw.Dialog {
         });
 
         var actions = new Adw.PreferencesGroup ();
-        actions.add (create_row (_("Back Up Now"), _("Encrypt your pads and upload them"), CloudBackupChoice.BACK_UP));
+        actions.add (create_row (_("Back Up Now"), _("Encrypt your passcodes and upload them"), CloudBackupChoice.BACK_UP));
 
         if (backup_status.backup_exists) {
-            actions.add (create_row (_("Restore From Backup…"), _("Add the pads from your backup to this device"), CloudBackupChoice.RESTORE));
+            actions.add (create_row (_("Restore From Backup…"), _("Add the passcodes from your backup to this device"), CloudBackupChoice.RESTORE));
         }
 
         if (sync_enabled) {

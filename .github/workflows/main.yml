@@ -32,3 +32,28 @@ jobs:
         run-tests: true
 
         cache-key: "flatpak-builder-${{ github.sha }}"
+
+  # GLib.Test and GTestDBus suites in the GNOME SDK, failing under 80% line coverage. This is the Generic
+  # edition: the Oculus edition needs the Oculus SDK and is tested before it is released.
+  coverage:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Build the dependencies
+      run: |
+        flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+        flatpak-builder --user --install-deps-from=flathub --force-clean --stop-at=mauborgne build-dev io.github.jhaygood86.mauborgne.yml
+
+    - name: Fetch the crates of the OPAQUE client (it is built offline)
+      run: |
+        flatpak build --share=network --filesystem="$PWD" --env=CARGO_HOME="$PWD/_build/cargo" \
+          --env=PATH=/usr/bin:/usr/lib/sdk/rust-stable/bin \
+          build-dev cargo fetch --locked --manifest-path subprojects/opaque-bridge/Cargo.toml
+
+    - name: Test and check coverage
+      run: build-aux/in-sdk.sh build-aux/test.sh _build/generic 80

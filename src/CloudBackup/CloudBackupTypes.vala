@@ -45,19 +45,29 @@ public class CloudBackupStatus : Object {
     public int64 updated_at { get; construct; }
     public string credential_id { get; construct; }
     public string? backup_id { get; construct; }
+    /** An items key exists, so a password change has to re-wrap it. */
+    public bool has_items_key { get; construct; }
+    public string? items_id { get; construct; }
+    /** Unix seconds of the last items upload, or 0. */
+    public int64 items_updated_at { get; construct; }
 
-    public CloudBackupStatus (bool registered, bool backup_exists, int64 updated_at, string credential_id, string? backup_id) {
+    public CloudBackupStatus (bool registered, bool backup_exists, int64 updated_at, string credential_id, string? backup_id,
+                              bool has_items_key = false, string? items_id = null, int64 items_updated_at = 0) {
         Object (registered: registered, backup_exists: backup_exists, updated_at: updated_at,
-                credential_id: credential_id, backup_id: backup_id);
+                credential_id: credential_id, backup_id: backup_id,
+                has_items_key: has_items_key, items_id: items_id, items_updated_at: items_updated_at);
     }
 }
 
 public class CloudBackupInfo : Object {
-    public string backup_id { get; construct; }
+    /** Null when the vault was left as it is: this device has no passcodes and the cloud already had a backup. */
+    public string? backup_id { get; construct; }
     public int64 updated_at { get; construct; }
+    /** Set only when the cloud's items are exactly this device's. */
+    public string? items_id { get; construct; }
 
-    public CloudBackupInfo (string backup_id, int64 updated_at) {
-        Object (backup_id: backup_id, updated_at: updated_at);
+    public CloudBackupInfo (string? backup_id, int64 updated_at, string? items_id = null) {
+        Object (backup_id: backup_id, updated_at: updated_at, items_id: items_id);
     }
 }
 
@@ -70,8 +80,14 @@ public class CloudRestoreResult : Object {
     public string backup_id { get; construct; }
     public int64 updated_at { get; construct; }
 
-    public CloudRestoreResult (SyncSnapshot snapshot, string backup_id, int64 updated_at) {
-        Object (snapshot: snapshot, backup_id: backup_id, updated_at: updated_at);
+    public ItemSnapshot items { get; construct; }
+    public string? items_id { get; construct; }
+    public int64 items_updated_at { get; construct; }
+
+    public CloudRestoreResult (SyncSnapshot snapshot, string backup_id, int64 updated_at,
+                               ItemSnapshot? items = null, string? items_id = null, int64 items_updated_at = 0) {
+        Object (snapshot: snapshot, backup_id: backup_id, updated_at: updated_at,
+                items: items ?? new ItemSnapshot (), items_id: items_id, items_updated_at: items_updated_at);
     }
 }
 
@@ -95,10 +111,28 @@ public class CloudSyncResult : Object {
     public bool reconciled { get; construct; }
     public bool uploaded { get; construct; }
 
+    public string? items_id { get; set; }
+    public int64 items_updated_at { get; set; }
+    /** The items reconcile callback ran. */
+    public bool items_reconciled { get; set; }
+
     public CloudSyncResult (string? backup_id, int64 updated_at, bool reconciled, bool uploaded) {
         Object (backup_id: backup_id, updated_at: updated_at, reconciled: reconciled, uploaded: uploaded);
     }
 }
+
+/** The merged items, and whether they differ from the cloud's. */
+public class CloudItemsPlan : Object {
+    public ItemSnapshot merged { get; construct; }
+    public bool upload { get; construct; }
+
+    public CloudItemsPlan (ItemSnapshot merged, bool upload) {
+        Object (merged: merged, upload: upload);
+    }
+}
+
+/** Decides what to do with the cloud's items. Runs on the main thread. */
+public delegate CloudItemsPlan ItemsReconcileFunc (ItemSnapshot? remote);
 
 /** Decides what to do with the cloud's vault: merge it with the local pads. Runs on the main thread. */
 public delegate CloudSyncPlan ReconcileFunc (SyncSnapshot? remote);

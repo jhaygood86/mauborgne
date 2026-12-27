@@ -191,7 +191,6 @@ public class AegisVaultContent : Object, Json.Serializable  {
 
         public override Json.Node serialize_property (string property_name, Value value, ParamSpec pspec) {
 
-            print ("serializing property: %s\n", property_name);
 
             if (property_name == "icon") {
                 var node = new Json.Node (Json.NodeType.NULL);

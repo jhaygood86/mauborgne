@@ -12,6 +12,30 @@ public class MauborgneApp : Adw.Application {
         );
     }
 
+    private CredentialHost? credentials = null;
+
+    construct {
+        // started by D-Bus for another app, stay a while for its next request
+        inactivity_timeout = 30000;
+    }
+
+    protected override bool dbus_register (DBusConnection connection, string object_path) throws Error {
+        base.dbus_register (connection, object_path);
+        credentials = new CredentialHost (this, connection, new Mauborgne.DialogPrompter (this),
+                                          EncryptedItemStore.get_default ());
+
+        return true;
+    }
+
+    protected override void dbus_unregister (DBusConnection connection, string object_path) {
+        if (credentials != null) {
+            credentials.close ();
+            credentials = null;
+        }
+
+        base.dbus_unregister (connection, object_path);
+    }
+
     protected override void startup () {
         base.startup ();
 
