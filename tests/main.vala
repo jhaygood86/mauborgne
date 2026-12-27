@@ -14,6 +14,18 @@ int main (string[] args) {
         return !TestSupport.is_missing_bus_warning (domain, message);
     });
 
+    // GTK's off-screen display sometimes reports a frame's timings twice. That is its own affair, but GTK logs it
+    // as a structured warning, which the handler above never sees and which would end the run.
+    Log.set_writer_func ((level, fields) => {
+        foreach (var field in fields) {
+            if (field.key == "MESSAGE" && ((string) field.value).contains ("gdk_frame_timings_submitted")) {
+                return LogWriterOutput.HANDLED;
+            }
+        }
+
+        return Log.writer_default (level, fields);
+    });
+
     // A private session bus, with a mock keyring on it. Never the user's.
     var bus = new TestDBus (TestDBusFlags.NONE);
     // up () hides the runtime dir, where the Broadway display's socket is

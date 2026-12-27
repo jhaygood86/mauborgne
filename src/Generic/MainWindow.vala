@@ -252,7 +252,7 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
             application_name = _("Mauborgne"),
             application_icon = "io.github.jhaygood86.mauborgne",
             developer_name = "Justin Haygood",
-            version = Config.VERSION,
+            version = VERSION,
             website = "https://linux.mauborgne.app",
             issue_url = "https://github.com/jhaygood86/mauborgne/issues",
             license_type = Gtk.License.GPL_3_0
