@@ -17,7 +17,7 @@ namespace Screenshot {
         public OneTimePadType type;
     }
 
-    private const int SETTLE_MS = 2500;
+    private const int SETTLE_MS = 4000;
 
     private Demo[] demos () {
         return {

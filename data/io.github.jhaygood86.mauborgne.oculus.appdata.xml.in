@@ -73,8 +73,8 @@
   </developer>
   <launchable type="desktop-id">io.github.jhaygood86.mauborgne.desktop</launchable>
   <branding>
-    <color type="primary" scheme_preference="light">#FF9C66</color>
-    <color type="primary" scheme_preference="dark">#FF9C66</color>
+    <color type="primary" scheme_preference="light">#17301D</color>
+    <color type="primary" scheme_preference="dark">#17301D</color>
   </branding>
   <url type="homepage">https://linux.mauborgne.app/</url>
   <url type="bugtracker">https://github.com/jhaygood86/mauborgne/issues</url>

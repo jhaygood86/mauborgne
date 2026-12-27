@@ -31,7 +31,7 @@ public class Mauborgne.IssuerItem : Marble.SourceList.ExpandableItem {
 }
 
 public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
-    private const string BRAND_PEACH = "#FF9C66";
+    private const string BRAND_GREEN = "#17301D";
 
     private OneTimePadLibrary otp_library;
     private OneTimePadView onetimepad_view;
@@ -50,8 +50,8 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
     }
 
     construct {
-        // the brand's peach on the header bars, as Oculus apps show theirs (and as the listing declares)
-        new Marble.Brand (BRAND_PEACH, BRAND_PEACH).apply (this);
+        // Peach State green on the header bars, the sidebar's colour, as Oculus apps show theirs (and as the listing declares)
+        new Marble.Brand (BRAND_GREEN, BRAND_GREEN).apply (this);
 
         settings = new GLib.Settings ("io.github.jhaygood86.mauborgne");
 

@@ -35,13 +35,6 @@ menubutton.suggested > button {
     box-shadow: none;
 }
 
-/* The header bars carry the peach brand (Marble.Brand); what is on the sidebar's one is dark too */
-.pst-sidebar headerbar label,
-.pst-sidebar headerbar image,
-.pst-sidebar headerbar button {
-    color: #1a1a1a;
-}
-
 .pst-sidebar .sidebar,
 .pst-sidebar listview,
 .pst-sidebar scrolledwindow,
