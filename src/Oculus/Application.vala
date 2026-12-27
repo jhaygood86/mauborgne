@@ -56,7 +56,9 @@ public class MauborgneApp : Gtk.Application {
 
         var css_provider = new Gtk.CssProvider ();
         css_provider.load_from_resource ("/io/github/jhaygood86/mauborgne/application-oculus.css");
-        Gtk.StyleContext.add_provider_for_display (display, css_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+        // one above the application's: Marble.Brand adds its colour at that level later, and would otherwise take the
+        // header bars' shading with it
+        Gtk.StyleContext.add_provider_for_display (display, css_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
 
         var quit_action = new SimpleAction ("quit", null);
         quit_action.activate.connect (() => quit ());
