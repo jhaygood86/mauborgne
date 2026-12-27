@@ -45,6 +45,11 @@ public class CloudBackupFlow : Object {
 #endif
     public async void show () {
         CloudBackupStatus? status = null;
+
+        // backing up and restoring both read what is saved here
+        if (!(yield Vault.get_default ().unlock ())) {
+            return;
+        }
 #if OCULUS
         tried_account = false;
 #endif
@@ -113,10 +118,11 @@ public class CloudBackupFlow : Object {
             return;
         }
 
-        var snapshot = yield library.create_sync_snapshot ();
+        SyncSnapshot snapshot;
         ItemSnapshot local_items;
 
         try {
+            snapshot = yield library.create_sync_snapshot ();
             local_items = items.load ();
         } catch (Error e) {
             yield report (e);

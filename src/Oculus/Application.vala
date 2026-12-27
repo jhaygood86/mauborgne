@@ -87,6 +87,11 @@ public class MauborgneApp : Gtk.Application {
         return "io.elementary.stylesheet." + NAMES[best];
     }
 
+    private async void seal_saved () {
+        yield VaultMigration.run (Vault.get_default (), OneTimePadLibrary.get_default (), new KeyringItemStoreKey (),
+                                  new KeyringSyncPasswordStore ());
+    }
+
     protected override void startup () {
         base.startup ();
 
@@ -112,6 +117,10 @@ public class MauborgneApp : Gtk.Application {
         var gtk_settings = Gtk.Settings.get_default ();
         gtk_settings.notify["gtk-interface-color-scheme"].connect (update_style);
         update_style ();
+
+        // what was saved before the vault is sealed once its key is here
+        Vault.get_default ().opened.connect (() => seal_saved.begin ());
+        seal_saved.begin ();
 
         var quit_action = new SimpleAction ("quit", null);
         // closing the windows first lets them finish what they were doing

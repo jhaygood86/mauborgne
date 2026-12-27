@@ -31,13 +31,72 @@ public class AppCloudGate : Object, CloudGate {
         }
     }
 
+    public string status () {
+#if HAVE_OPAQUE
+        if (app_settings () != null) {
+            return sync_on () ? "on" : "off";
+        }
+#endif
+        return "unavailable";
+    }
+
+    public bool handled_by (string app_id) {
+        var settings = app_settings ();
+
+        return settings != null && app_id in settings.get_strv ("cloud-offer-handled-apps");
+    }
+
+    public void mark_handled (string app_id) {
+        var settings = app_settings ();
+
+        if (settings != null && !handled_by (app_id)) {
+            string[] apps = settings.get_strv ("cloud-offer-handled-apps");
+            apps += app_id;
+            settings.set_strv ("cloud-offer-handled-apps", apps);
+        }
+    }
+
+    /* Returns when the flow is done, or the window is closed under it: its dialogs then never answer. */
     public async void set_up () {
         application.activate ();
-        var window = application.active_window as Mauborgne.MainWindow;
+        var window = main_window ();
 
-        if (window != null) {
-            yield window.cloud_flow.show ();
+        if (window == null) {
+            return;
         }
+
+        window.present ();
+        bool waiting = true;
+
+        var closed = application.window_removed.connect ((removed) => {
+            if (waiting && removed == window) {
+                waiting = false;
+                Idle.add (set_up.callback);
+            }
+        });
+
+        window.cloud_flow.show.begin ((obj, res) => {
+            window.cloud_flow.show.end (res);
+
+            if (waiting) {
+                waiting = false;
+                Idle.add (set_up.callback);
+            }
+        });
+
+        yield;
+        application.disconnect (closed);
+    }
+
+    /* the active window may be one of its dialogs */
+    private Mauborgne.MainWindow? main_window () {
+        foreach (unowned var window in application.get_windows ()) {
+            if (window is Mauborgne.MainWindow) {
+                return (Mauborgne.MainWindow) window;
+            }
+        }
+
+        return null;
     }
 
     public async void refresh () {
@@ -94,7 +153,7 @@ public class AppCloudGate : Object, CloudGate {
         var app = application;
         app.hold ();
 
-        var window = app.active_window as Mauborgne.MainWindow;
+        var window = main_window ();
         var service = window != null ? window.cloud_flow.sync : headless ();
         yield service.sync_now ();
 

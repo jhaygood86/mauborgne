@@ -27,6 +27,7 @@ test_exe = executable(
     'test-cloud.vala',
     'test-cloud-service.vala',
     'test-items.vala',
+    'test-vault.vala',
     'test-opaque.vala',
     'test-ui.vala',
     'test-window.vala',
@@ -43,7 +44,7 @@ test_exe = executable(
 )
 
 # Each suite is a GLib test path; run a single one with `meson test otp`
-foreach suite : ['otp', 'aegis', 'qr', 'library', 'cloud', 'items', 'credentials', 'ui']
+foreach suite : ['otp', 'aegis', 'qr', 'library', 'cloud', 'items', 'vault', 'credentials', 'ui']
     test(suite, test_exe,
         args: ['-p', '/' + suite],
         # no input method daemon and no accessibility bus are needed (or present) on a headless builder

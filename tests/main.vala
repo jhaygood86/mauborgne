@@ -48,6 +48,7 @@ int main (string[] args) {
     CloudTests.register ();
     CloudServiceTests.register ();
     ItemTests.register ();
+    VaultTests.register ();
     OpaqueTests.register ();
     UiTests.register ();
     WindowTests.register ();

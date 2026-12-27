@@ -44,12 +44,12 @@ public class KeyringItemStoreKey : Object, ItemStoreKey {
     public uint8[]? load () throws Error {
         var stored = Secret.password_lookup_sync (schema, null, "kind", "store-key");
 
-        return stored != null ? Base64.decode (stored) : null;
+        return stored != null ? Base64.decode (Vault.get_default ().open (stored)) : null;
     }
 
     public void save (uint8[] key) throws Error {
         Secret.password_store_sync (schema, Secret.COLLECTION_DEFAULT, "Mauborgne passkeys and passwords key",
-                                    Base64.encode (key), null, "kind", "store-key");
+                                    Vault.get_default ().seal (Base64.encode (key)), null, "kind", "store-key");
     }
 }
 

@@ -278,7 +278,7 @@ public class OneTimePad : Object {
         return file;
     }
     
-    public async string to_uri () {
+    public async string to_uri () throws Error {
         var secret_value = yield lookup_secret ();
 
         return build_uri (secret_value);
@@ -342,7 +342,7 @@ public class OneTimePad : Object {
         return (string)sb.data;
     }
 
-    public async AegisVaultContent.AegisVaultEntry to_aegis_vault_entry () {
+    public async AegisVaultContent.AegisVaultEntry to_aegis_vault_entry () throws Error {
         var secret_value = yield lookup_secret ();
 
         return build_aegis_vault_entry (secret_value);
@@ -409,11 +409,17 @@ public class OneTimePad : Object {
     }
 
     public async string get_otp_code () {
+        string? secret_value = null;
 
-        yield save_secret ();
+        try {
+            yield save_secret ();
+            secret_value = yield lookup_secret ();
+        } catch (VaultError.LOCKED e) {
+            return _("Locked");
+        } catch (Error e) {
+            warning ("Could not read a passcode's secret: %s", e.message);
+        }
 
-        var secret_value = yield lookup_secret ();
-        
         if (secret_value == null) {
             return _("Invalid Secret. Please delete and re-import");
         }
@@ -465,19 +471,38 @@ public class OneTimePad : Object {
         return yield Secret.password_clearv (schema, attributes, null);
     }
 
-    public async void save_secret () {
-        if (secret != null) {
+    /** Keeps a new secret in the keyring. It stays here, and nothing changes, if the vault is locked. */
+    public async void save_secret () throws Error {
+        if (secret == null) {
+            return;
+        }
 
+        var stored = Vault.get_default ().seal (secret);
 
-            var existing_secret = yield lookup_secret();
+        if ((yield lookup_stored_secret ()) != null) {
+            yield clear_secret ();
+        }
 
-            if (existing_secret != null) {
-                yield clear_secret ();
-            }
+        yield store_secret (stored);
+        secret = null;
+    }
 
-            yield store_secret(secret);
-            secret = null;
+    /** Seals a secret saved before there was a vault. */
+    public async void seal_stored_secret () throws Error {
+        var vault = Vault.get_default ();
+        var plain = yield lookup_stored_secret ();
 
+        if (plain == null || Vault.is_sealed (plain)) {
+            return;
+        }
+
+        var stored = vault.seal (plain);
+
+        yield store_secret (stored);
+
+        if ((yield lookup_stored_secret ()) != stored) {
+            yield store_secret (plain);
+            throw new VaultError.DAMAGED ("The keyring did not keep the sealed secret");
         }
     }
 
@@ -494,7 +519,7 @@ public class OneTimePad : Object {
         return 0;
     }
 
-    private async void store_secret(string secret_value) {
+    private async void store_secret(string secret_value) throws Error {
 
         var attributes = get_secret_attributes ();
 
@@ -503,7 +528,15 @@ public class OneTimePad : Object {
         yield Secret.password_storev(schema, attributes, Secret.COLLECTION_DEFAULT, secret_label, secret_value, null);
     }
 
-    internal async string lookup_secret () {
+    /** The secret, or null if the keyring has none. Throws while the vault is locked. */
+    internal async string? lookup_secret () throws Error {
+        var stored = yield lookup_stored_secret ();
+
+        return stored == null ? null : Vault.get_default ().open (stored);
+    }
+
+    /* as the keyring holds it, which may be sealed */
+    private async string? lookup_stored_secret () throws Error {
         var attributes = get_secret_attributes ();
 
         var secret_value = yield Secret.password_lookupv(schema, attributes, null);

@@ -51,6 +51,16 @@
       <summary>Unsynced changes</summary>
       <description>Local changes have been made that the Cloud Backup has not seen</description>
     </key>
+    <key name="vault-in-use" type="b">
+      <default>false</default>
+      <summary>Saved secrets are locked away</summary>
+      <description>Secrets have been sealed with the vault key, so none may be saved unsealed</description>
+    </key>
+    <key name="cloud-offer-handled-apps" type="as">
+      <default>[]</default>
+      <summary>Apps that offer Cloud Backup themselves</summary>
+      <description>Apps that asked about Cloud Backup, on whose requests it is not offered again</description>
+    </key>
     <key name="cloud-offer-declined" type="b">
       <default>false</default>
       <summary>Do not offer Cloud Backup</summary>

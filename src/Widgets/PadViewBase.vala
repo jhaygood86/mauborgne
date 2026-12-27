@@ -75,6 +75,12 @@ public abstract class PadViewBase : Gtk.Box {
 
         notify["pad"].connect (() => on_pad_set ());
 
+        Vault.get_default ().opened.connect (() => {
+            if (pad != null) {
+                set_otp_code_label ();
+            }
+        });
+
         OneTimePadLibrary.get_default ().issuer_display_name_changed.connect (() => {
             if (pad != null) {
                 show_issuer (OneTimePadLibrary.get_default ().get_issuer_display_name (pad.issuer));
@@ -110,6 +116,8 @@ public abstract class PadViewBase : Gtk.Box {
 
         show_code ();
         set_otp_code_label ();
+        // picking a passcode is asking for its code
+        Vault.get_default ().unlock.begin ();
 
         var current_pad = pad;
 
@@ -184,6 +192,11 @@ public abstract class PadViewBase : Gtk.Box {
     }
 
     protected void copy_code_to_clipboard () {
+        if (Vault.get_default ().locked) {
+            Vault.get_default ().unlock.begin ();
+            return;
+        }
+
         var owner = new OneTimePadClipboardOwner (pad, current_code);
         clipboard_owners.add (owner);
 

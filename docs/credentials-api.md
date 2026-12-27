@@ -32,6 +32,8 @@ Every call can bring up a dialog, so use a long timeout.
 | `ListPasskeys (origin)` | `(credential id, rp id, username)` |
 | `GetAssertion (origin, request_json, client_data_hash)` | signs a WebAuthn `get()` request; the answer is a `PublicKeyCredential` as JSON |
 | `CreateCredential (origin, request_json, client_data_hash)` | creates an ES256 passkey for a WebAuthn `create()` request |
+| `GetCloudBackupStatus ()` | `on` (sync is on here; it may still be paused), `off` or `unavailable`; never shows a dialog |
+| `SetUpCloudBackup ()` | for an app whose user already chose it: opens Cloud Backup and returns the status once they are done, or close the window |
 
 `client_data_hash` is empty unless you build the client data yourself (32 bytes then). `origin` must be `https` (or
 localhost), and the site's `rpId` must be it or a parent domain of it.
@@ -41,13 +43,17 @@ ask the person once whether to set it up. "Not Now" is remembered. The reply wai
 long timeout. Where sync is on, Mauborgne refreshes before answering and uploads after saving, with or without its
 window.
 
+An app that calls `GetCloudBackupStatus` or `SetUpCloudBackup` offers Cloud Backup itself: Mauborgne no longer offers
+it on that app's requests. Call them before `RequestAccess`.
+
 The `Changed (ids)` signal is sent only to connections that were given logins. It names items, never their contents.
 
 ## Errors
 
 All are `io.github.jhaygood86.mauborgne.Credentials1.Error.*`: `Denied`, `Unavailable` (see below), `Invalid`,
 `NotFound`, `Busy` (one dialog at a time; a few requests a minute; a pause after repeated refusals) and
-`NotSupported`.
+`NotSupported`, and `Exists` (a passkey named in `excludeCredentials` is already saved). `Locked`: the saved data is locked
+(Oculus) and was not unlocked; it never means that nothing is saved.
 
 ## Who may use it
 

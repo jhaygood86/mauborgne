@@ -6,6 +6,14 @@ public interface CloudGate : Object {
     /** True if Cloud Backup was never set up here and the person has not said no to it. */
     public abstract bool can_offer ();
 
+    /** "on" if sync is on here, "off" if not, "unavailable" if this build has no Cloud Backup. */
+    public abstract string status ();
+
+    /** Whether an app offers Cloud Backup to the person itself, so that Mauborgne does not on its requests. */
+    public abstract bool handled_by (string app_id);
+
+    public abstract void mark_handled (string app_id);
+
     /** Not to be offered again. */
     public abstract void decline ();
 

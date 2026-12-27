@@ -151,6 +151,12 @@ public class OneTimePadView : PadViewBase {
             return;
         }
 
+        // deleting is a change to what is saved, so it needs the vault open
+        if (Vault.get_default ().locked) {
+            Vault.get_default ().unlock.begin ();
+            return;
+        }
+
         pad = null;
         delete_requested (target);
         deleted_toast.send_notification ();

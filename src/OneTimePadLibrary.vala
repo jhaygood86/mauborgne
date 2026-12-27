@@ -39,6 +39,11 @@ public class OneTimePadLibrary : Object {
     }
 
     public async void add(OneTimePad otp) {
+        // before anything is replaced: a secret that cannot be sealed is not taken in
+        if (!(yield Vault.get_default ().unlock ())) {
+            return;
+        }
+
         yield add_pad (otp, true);
         changed ();
         content_changed ();
@@ -78,7 +83,12 @@ public class OneTimePadLibrary : Object {
     private async void save_pad (OneTimePad pad) {
         if(pads_set.contains(pad)){
 
-            yield pad.save_secret();
+            try {
+                yield pad.save_secret();
+            } catch (Error e) {
+                warning ("Could not save a passcode's secret: %s", e.message);
+                return;
+            }
 
             var file = pad.to_keyfile ();
             var file_name = pad.get_file_name ();
@@ -168,7 +178,7 @@ public class OneTimePadLibrary : Object {
      * Copies the pads (with their secrets from the keyring) and the tombstones for cloud sync.
      * The pads are detached copies, so editing a pad while a sync runs does not change them.
      */
-    public async SyncSnapshot create_sync_snapshot () {
+    public async SyncSnapshot create_sync_snapshot () throws Error {
         prune_deleted ();
 
         var snapshot = new SyncSnapshot ();
@@ -199,6 +209,10 @@ public class OneTimePadLibrary : Object {
      * and the next sync deals with it.
      */
     public async void apply_sync (SyncSnapshot merged, SyncSnapshot local) {
+        if (Vault.get_default ().locked) {
+            return;
+        }
+
         var merged_keys = new Gee.HashSet<string> ();
 
         foreach (var sync_pad in merged.pads) {
@@ -275,13 +289,22 @@ public class OneTimePadLibrary : Object {
 
     private async void export_pads (Gee.Collection<OneTimePad> pads, Gtk.Window parent_window) {
 
+        if (!(yield Vault.get_default ().unlock ())) {
+            return;
+        }
+
         var vault_content = new AegisVaultContent ();
         vault_content.version = 1;
         vault_content.entries = new Gee.ArrayList<AegisVaultContent.AegisVaultEntry> ();
 
         foreach (var pad in pads) {
-            var vault_entry = yield pad.to_aegis_vault_entry ();
-            vault_content.entries.add (vault_entry);
+            try {
+                vault_content.entries.add (yield pad.to_aegis_vault_entry ());
+            } catch (Error e) {
+                // an export with passcodes left out would look complete
+                warning ("Could not export the passcodes: %s", e.message);
+                return;
+            }
         }
 
         var vault_json = yield AegisManager.export_to_json_string(parent_window, vault_content);

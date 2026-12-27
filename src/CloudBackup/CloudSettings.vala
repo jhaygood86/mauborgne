@@ -106,7 +106,9 @@ public class KeyringSyncPasswordStore : Object, SyncPasswordStore {
 
     public string? load () {
         try {
-            return Secret.password_lookup_sync (schema, null, "kind", "sync-password");
+            var stored = Secret.password_lookup_sync (schema, null, "kind", "sync-password");
+
+            return stored == null ? null : Vault.get_default ().open (stored);
         } catch (Error e) {
             warning ("Could not read the sync password from the keyring: %s", e.message);
             return null;
@@ -115,7 +117,8 @@ public class KeyringSyncPasswordStore : Object, SyncPasswordStore {
 
     public void save (string password) {
         try {
-            Secret.password_store_sync (schema, Secret.COLLECTION_DEFAULT, "Mauborgne cloud sync password", password, null, "kind", "sync-password");
+            var stored = Vault.get_default ().seal (password);
+            Secret.password_store_sync (schema, Secret.COLLECTION_DEFAULT, "Mauborgne cloud sync password", stored, null, "kind", "sync-password");
         } catch (Error e) {
             warning ("Could not store the sync password in the keyring: %s", e.message);
         }

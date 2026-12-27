@@ -41,6 +41,8 @@ public class CredentialService : Object {
     [DBus (visible = false)]
     public CloudGate? cloud { get; set; }
     private bool offering = false;
+    /** Connections of unidentified apps that handle the offer themselves. */
+    private Gee.Set<string> handlers = new Gee.HashSet<string> ();
 
     private bool prompting = false;
     private Gee.LinkedList<Waiting> queue = new Gee.LinkedList<Waiting> ();
@@ -80,7 +82,7 @@ public class CredentialService : Object {
     /** Tells the apps that were given logins that some changed. Names items only. */
     [DBus (visible = false)]
     public void notify_changed () {
-        if (connection == null) {
+        if (connection == null || Vault.get_default ().locked) {
             return;
         }
 
@@ -114,6 +116,7 @@ public class CredentialService : Object {
             }
 
             var caller = yield trust.identify (connection, sender);
+            yield open_vault (caller);
             yield refresh ();
             var found = store.lookup (host);
 
@@ -160,6 +163,7 @@ public class CredentialService : Object {
 
         try {
             var caller = yield trust.identify (connection, sender);
+            yield open_vault (caller);
 
             yield refresh ();
 
@@ -195,6 +199,7 @@ public class CredentialService : Object {
             }
 
             var caller = yield trust.identify (connection, sender);
+            yield open_vault (caller);
             yield refresh ();
             // before looking for what it would replace: restoring may bring that
             yield offer_cloud (caller, sender, PromptKind.CLOUD_SAVE);
@@ -301,6 +306,7 @@ public class CredentialService : Object {
             }
 
             var caller = yield trust.identify (connection, sender);
+            yield open_vault (caller);
             yield refresh ();
             var found = store.passkeys (rp_id);
 
@@ -339,6 +345,7 @@ public class CredentialService : Object {
             var parsed = passkey_request (origin, request_json);
             var hash = client_hash (client_data_hash);
             var caller = yield trust.identify (connection, sender);
+            yield open_vault (caller);
             yield refresh ();
             var usable = usable_passkeys (parsed);
 
@@ -391,6 +398,7 @@ public class CredentialService : Object {
 
             var hash = client_hash (client_data_hash);
             var caller = yield trust.identify (connection, sender);
+            yield open_vault (caller);
             var excluded = creation.excluded ();
 
             var request = request_for (PromptKind.PASSKEY_CREATE, caller);
@@ -406,7 +414,7 @@ public class CredentialService : Object {
 
             foreach (var entry in store.passkeys (creation.rp_id)) {
                 if (entry.credential_id in excluded) {
-                    throw new CredentialError.INVALID ("A passkey for this account is already saved");
+                    throw new CredentialError.EXISTS ("A passkey for this account is already saved");
                 }
             }
 
@@ -423,12 +431,75 @@ public class CredentialService : Object {
 
     // ---- cloud backup ----------------------------------------------------------------------
 
+    /** "on", "off" or "unavailable". Never shows anything. The app offers Cloud Backup itself from then on. */
+    public async string get_cloud_backup_status (BusName sender) throws Error {
+        started ();
+
+        try {
+            handles_offer (yield trust.identify (connection, sender), sender);
+
+            return cloud != null ? cloud.status () : "unavailable";
+        } finally {
+            finished ();
+        }
+    }
+
+    /**
+     * For an app whose user already chose Cloud Backup: opens it, whatever was answered to Mauborgne's own offer,
+     * and returns the status once they are done.
+     */
+    public async string set_up_cloud_backup (BusName sender) throws Error {
+        started ();
+
+        try {
+            var caller = yield trust.identify (connection, sender);
+            handles_offer (caller, sender);
+
+            if (cloud == null || cloud.status () != "off") {
+                return cloud != null ? cloud.status () : "unavailable";
+            }
+
+            if (offering) {
+                throw new CredentialError.BUSY ("Cloud Backup is already open");
+            }
+
+            count_prompt (caller);
+            offering = true;
+
+            try {
+                yield cloud.set_up ();
+            } finally {
+                offering = false;
+            }
+
+            var status = cloud.status ();
+
+            // closed without turning it on: as good as a no, so that it cannot be opened over and over
+            if (status != "on") {
+                times (refused, caller).add (get_monotonic_time ());
+            }
+
+            return status;
+        } finally {
+            finished ();
+        }
+    }
+
+    private void handles_offer (Caller caller, string sender) {
+        if (!caller.identified) {
+            handlers.add (sender);
+        } else if (cloud != null) {
+            cloud.mark_handled (caller.id);
+        }
+    }
+
     /**
      * On a computer where Cloud Backup was never set up, asks once whether to set it up now. The request goes on
      * either way, with whatever is on this computer.
      */
     private async void offer_cloud (Caller caller, string sender, PromptKind kind) throws Error {
-        if (cloud == null || offering || !cloud.can_offer ()) {
+        if (cloud == null || offering || !cloud.can_offer () || sender in handlers
+            || (caller.identified && cloud.handled_by (caller.id))) {
             return;
         }
 
@@ -471,6 +542,22 @@ public class CredentialService : Object {
         }
 
         return usable;
+    }
+
+    /* A locked vault asks the person here, as part of the request. */
+    private async void open_vault (Caller caller) throws Error {
+        var vault = Vault.get_default ();
+
+        if (!vault.wants_unlock) {
+            return;
+        }
+
+        count_prompt (caller);
+
+        if (!(yield vault.unlock ())) {
+            times (refused, caller).add (get_monotonic_time ());
+            throw new CredentialError.LOCKED ("Mauborgne is locked");
+        }
     }
 
     // ---- approval --------------------------------------------------------------------------

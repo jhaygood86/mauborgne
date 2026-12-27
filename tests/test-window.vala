@@ -11,6 +11,7 @@ namespace WindowTests {
         Test.add_func ("/ui/window_import", test_import);
         Test.add_func ("/ui/window_app_icons", test_app_icons);
         Test.add_func ("/ui/window_cloud_gate", test_cloud_gate);
+        Test.add_func ("/ui/window_cloud_gate_closed", test_cloud_gate_window);
 #if OCULUS
         Test.add_func ("/ui/window_stylesheet", test_stylesheet);
 #endif
@@ -471,6 +472,14 @@ namespace WindowTests {
         var settings = new Settings ("io.github.jhaygood86.mauborgne");
         var gate = new AppCloudGate (app, new MemoryItemStore ());
 
+        assert_cmpstr (gate.status (), CompareOperator.EQ, "off");
+        assert_false (gate.handled_by ("org.example.Client"));
+        gate.mark_handled ("org.example.Client");
+        gate.mark_handled ("org.example.Client");
+        assert_true (gate.handled_by ("org.example.Client"));
+        assert_cmpint (settings.get_strv ("cloud-offer-handled-apps").length, CompareOperator.EQ, 1);
+        settings.reset ("cloud-offer-handled-apps");
+
         assert_true (gate.can_offer ());
         gate.decline ();
         assert_false (gate.can_offer ());
@@ -503,6 +512,39 @@ namespace WindowTests {
             assert_true (request.explanation ().contains ("Example Browser"));
             assert_cmpint (PromptButton.for_request (request).length, CompareOperator.EQ, 2);
         }
+    }
+
+    private void test_cloud_gate_window () {
+        if (!ready ()) {
+            return;
+        }
+
+        var app = new Gtk.Application ("io.github.jhaygood86.mauborgne.GateTest", ApplicationFlags.NON_UNIQUE);
+        // the window is already up; the gate only asks for it
+        app.activate.connect (() => {});
+
+        try {
+            app.register (null);
+        } catch (Error e) {
+            Test.fail ();
+        }
+
+        var window = new Mauborgne.MainWindow (app);
+        window.present ();
+        spin ();
+
+        var gate = new AppCloudGate (app, new MemoryItemStore ());
+        var returned = false;
+        gate.set_up.begin ((obj, res) => {
+            gate.set_up.end (res);
+            returned = true;
+        });
+        spin ();
+
+        // closed with a dialog of the flow still up: the call that asked is answered all the same
+        window.close ();
+        spin ();
+        assert_true (returned);
     }
 
     private void test_app_icons () {

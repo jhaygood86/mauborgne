@@ -113,6 +113,12 @@ public class CloudSyncService : Object {
             return status;
         }
 
+        // nothing is read, merged or sent while what is here cannot be read
+        if (Vault.get_default ().locked) {
+            pause (_("Sync paused — unlock Mauborgne to sync"));
+            return status;
+        }
+
         running = true;
 
         try {

@@ -12,7 +12,11 @@ public errordomain CredentialError {
     NOT_FOUND,
     /** Too many requests; try later. */
     BUSY,
-    NOT_SUPPORTED
+    NOT_SUPPORTED,
+    /** What was to be created is already there. */
+    EXISTS,
+    /** The saved data is locked, and was not unlocked. */
+    LOCKED
 }
 
 public class Caller : Object {

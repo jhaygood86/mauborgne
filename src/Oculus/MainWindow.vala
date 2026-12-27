@@ -210,7 +210,11 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
 
         // sync once the window is up, without making it wait for the network
         Idle.add (() => {
-            cloud_flow.sync.start ();
+            // opening the window is the person asking, so a locked vault may ask for them
+            Vault.get_default ().unlock.begin ((obj, res) => {
+                Vault.get_default ().unlock.end (res);
+                cloud_flow.sync.start ();
+            });
             return Source.REMOVE;
         });
 

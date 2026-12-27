@@ -9,6 +9,8 @@ namespace CredentialBusTests {
         Test.add_func ("/credentials/bus_remembered", test_remembered);
         Test.add_func ("/credentials/bus_passkeys", test_passkeys);
         Test.add_func ("/credentials/bus_cloud_offer", test_cloud_offer);
+        Test.add_func ("/credentials/bus_cloud_calls", test_cloud_calls);
+        Test.add_func ("/credentials/bus_locked", test_locked);
         Test.add_func ("/credentials/bus_refusals_and_limits", test_limits);
         Test.add_func ("/credentials/bus_polkit", test_polkit);
         Test.add_func ("/credentials/bus_app_services", test_app_services);
@@ -98,6 +100,23 @@ namespace CredentialBusTests {
             return offer;
         }
 
+        public string state = "off";
+        public Gee.Set<string> handled = new Gee.HashSet<string> ();
+        /** What the person leaves it as. */
+        public string after_set_up = "off";
+
+        public string status () {
+            return state;
+        }
+
+        public bool handled_by (string app_id) {
+            return app_id in handled;
+        }
+
+        public void mark_handled (string app_id) {
+            handled.add (app_id);
+        }
+
         public void decline () {
             declined++;
             offer = false;
@@ -106,6 +125,7 @@ namespace CredentialBusTests {
         public async void set_up () {
             set_ups++;
             offer = false;
+            state = after_set_up;
 
             try {
                 if (restore != null) {
@@ -189,6 +209,75 @@ namespace CredentialBusTests {
         assert_nonnull (call_sync (setup, "RequestAccess", new Variant.tuple ({ new Variant.strv (wanted) })));
         assert_true (setup.prompter.seen[0].kind == PromptKind.KEEP_IN_SYNC);
         assert_true (setup.prompter.seen[1].kind == PromptKind.CLOUD_SYNC);
+        setup.done ();
+    }
+
+    private void test_cloud_calls () {
+        var setup = new Setup ();
+        setup.service.prompts_per_minute = 100;
+        setup.trust.remembers = true;
+
+        // no Cloud Backup at all
+        var value = call_sync (setup, "GetCloudBackupStatus", null);
+        assert_cmpstr (value.get_child_value (0).get_string (), CompareOperator.EQ, "unavailable");
+        value = call_sync (setup, "SetUpCloudBackup", null);
+        assert_cmpstr (value.get_child_value (0).get_string (), CompareOperator.EQ, "unavailable");
+
+        var cloud = new FakeCloud ();
+        setup.service.cloud = cloud;
+        value = call_sync (setup, "GetCloudBackupStatus", null);
+        assert_cmpstr (value.get_child_value (0).get_string (), CompareOperator.EQ, "off");
+        assert_cmpint (setup.prompter.seen.size, CompareOperator.EQ, 0);
+
+        // having asked, the app offers it itself
+        assert_nonnull (call_sync (setup, "ListPasskeys", new Variant ("(s)", "https://none.example")));
+        foreach (var request in setup.prompter.seen) {
+            assert_true (request.kind != PromptKind.CLOUD_LOOKUP);
+        }
+
+        // left off three times, it cannot be opened again for a while
+        for (int i = 0; i < 3; i++) {
+            value = call_sync (setup, "SetUpCloudBackup", null);
+            assert_cmpstr (value.get_child_value (0).get_string (), CompareOperator.EQ, "off");
+        }
+
+        assert_null (call_sync (setup, "SetUpCloudBackup", null));
+        assert_cmpint (cloud.set_ups, CompareOperator.EQ, 3);
+        setup.done ();
+
+        // turned on, and then there is nothing more to open
+        setup = new Setup ();
+        cloud = new FakeCloud ();
+        cloud.after_set_up = "on";
+        setup.service.cloud = cloud;
+
+        for (int i = 0; i < 2; i++) {
+            value = call_sync (setup, "SetUpCloudBackup", null);
+            assert_cmpstr (value.get_child_value (0).get_string (), CompareOperator.EQ, "on");
+        }
+
+        assert_cmpint (cloud.set_ups, CompareOperator.EQ, 1);
+        setup.done ();
+    }
+
+    private void test_locked () {
+        var setup = new Setup ();
+        setup.service.prompts_per_minute = 100;
+        var state = new MemoryVaultState ();
+        state.sealed_before = true;
+        Vault.set_default (new Vault (null, state));
+
+        // locked is an error, never an empty answer
+        string[] calls = { "Lookup", "ListAll", "Save" };
+        Variant?[] arguments = { new Variant ("(s)", "example.com"), null,
+                                 new Variant ("(sss)", "example.com", "sam", "secret") };
+
+        for (int i = 0; i < calls.length; i++) {
+            expect (call (setup, calls[i], arguments[i]), "Locked");
+        }
+
+        assert_cmpint (setup.prompter.seen.size, CompareOperator.EQ, 0);
+        Vault.set_default (null);
         setup.done ();
     }
 
@@ -431,7 +520,7 @@ namespace CredentialBusTests {
         setup.prompter.choice = Choice.ALLOW;
         var excluding = CREATION.replace ("\"challenge\":\"YQ\"",
             "\"challenge\":\"YQ\",\"excludeCredentials\":[{\"id\":\"%s\"}]".printf (credential.member_text ("credentialId")));
-        expect (call (setup, "CreateCredential", passkey_args ("https://site.example", excluding)), "Invalid");
+        expect (call (setup, "CreateCredential", passkey_args ("https://site.example", excluding)), "Exists");
         setup.done ();
 
         var generic = new Setup ();
