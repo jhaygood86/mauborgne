@@ -603,6 +603,35 @@ namespace OculusAccountTests {
         return result;
     }
 
+    /* Opens Cloud Backup, pressing the button with this label when it appears */
+    private void show (CloudBackupFlow flow, string press) {
+        var waiter = new TestSupport.Waiter ();
+        var pressed = false;
+
+        var source = Timeout.add (50, () => {
+            foreach (var window in Gtk.Window.list_toplevels ()) {
+                assert_null (button (window, "Not Now"));
+                var found = pressed ? null : button (window, press);
+
+                if (found != null) {
+                    pressed = true;
+                    found.clicked ();
+                    break;
+                }
+            }
+
+            return Source.CONTINUE;
+        });
+
+        flow.show.begin ((obj, res) => {
+            flow.show.end (res);
+            waiter.done ();
+        });
+        waiter.wait ();
+        Source.remove (source);
+        assert_true (pressed);
+    }
+
     private void test_flow () {
         if (!can_show_web ()) {
             return;
@@ -623,6 +652,14 @@ namespace OculusAccountTests {
         var sync = new CloudSyncService (cloud, library, settings, new MemorySyncPasswordStore (), items);
         var flow = new CloudBackupFlow.with_services (parent, library, settings, exchange.licenses, cloud, sync, items);
         flow.accounts = exchange.accounts;
+
+        // Cloud Backup with no license and no account: straight to adding one, with no sign-in question first
+        exchange.accounts.failure = new OculusSignInError.NO_ACCOUNT ("none");
+        show (flow, "Online Accounts…");
+        assert_cmpint (exchange.accounts.settings_opened, CompareOperator.EQ, 1);
+        assert_cmpint (exchange.browser.opened, CompareOperator.EQ, 0);
+        exchange.accounts.failure = null;
+        exchange.accounts.settings_opened = 0;
 
         assert_true (sign_in (flow, {}));
         assert_cmpint (exchange.browser.opened, CompareOperator.EQ, 0);
@@ -645,19 +682,18 @@ namespace OculusAccountTests {
 
         exchange.accounts.failure = new OculusSignInError.NO_ACCOUNT ("none");
         assert_false (sign_in (flow, { "Cancel" }));
-        assert_false (sign_in (flow, { "Sign In Another Way…" }));
-        assert_cmpint (exchange.browser.opened, CompareOperator.EQ, 2);
-        assert_false (sign_in (flow, { "Open Online Accounts" }));
+        assert_cmpint (exchange.accounts.settings_opened, CompareOperator.EQ, 0);
+        assert_false (sign_in (flow, { "Online Accounts…" }));
         assert_cmpint (exchange.accounts.settings_opened, CompareOperator.EQ, 1);
         // where nothing opens it, it says where to go
         exchange.accounts.settings_missing = true;
-        assert_false (sign_in (flow, { "Open Online Accounts", "Close" }));
+        assert_false (sign_in (flow, { "Online Accounts…", "Close" }));
 
         // giving up on the wait
         exchange.accounts.failure = null;
         exchange.accounts.hold = true;
         assert_false (sign_in (flow, { "Cancel" }));
-        assert_cmpint (exchange.browser.opened, CompareOperator.EQ, 2);
+        assert_cmpint (exchange.browser.opened, CompareOperator.EQ, 1);
 
         assert_cmpstr (CloudBackupFlow.refusal_text ("Seats are full"), CompareOperator.EQ, "Seats are full");
 

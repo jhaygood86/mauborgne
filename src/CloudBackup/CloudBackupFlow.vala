@@ -39,9 +39,15 @@ public class CloudBackupFlow : Object {
 #if OCULUS
     public OculusAccounts accounts { get; set; default = new OnlineAccounts (); }
 
+    /** Whether the account was already used for this request, so that a license that stays refused is not asked for forever. */
+    private bool tried_account = false;
+
 #endif
     public async void show () {
         CloudBackupStatus? status = null;
+#if OCULUS
+        tried_account = false;
+#endif
 
         do {
             signed_in = false;
@@ -363,22 +369,17 @@ public class CloudBackupFlow : Object {
         }
 
         if (failure is OculusSignInError.NO_ACCOUNT) {
-            switch (yield Mauborgne.CloudUi.prompt_add_account (parent)) {
-                case Mauborgne.CloudUi.AccountChoice.OPEN_SETTINGS:
-                    try {
-                        yield accounts.open_settings (parent);
-                    } catch (Error e) {
-                        warning ("Could not open Online Accounts: %s", e.message);
-                        yield Mauborgne.CloudUi.show_message (parent, _("Online Accounts"),
-                            _("Open System Settings, choose Online Accounts and add an Oculus Desktop account."));
-                    }
-
-                    return false;
-                case Mauborgne.CloudUi.AccountChoice.PORTAL:
-                    return yield portal_sign_in ();
-                default:
-                    return false;
+            if (yield Mauborgne.CloudUi.prompt_add_account (parent)) {
+                try {
+                    yield accounts.open_settings (parent);
+                } catch (Error e) {
+                    warning ("Could not open Online Accounts: %s", e.message);
+                    yield Mauborgne.CloudUi.show_message (parent, _("Online Accounts"),
+                        _("Open System Settings, choose Online Accounts and add an Oculus Desktop account."));
+                }
             }
+
+            return false;
         }
 
         if (failure is OculusSignInError.USE_PORTAL) {
@@ -534,6 +535,16 @@ public class CloudBackupFlow : Object {
 
     private async void report (Error e) {
         if (Mauborgne.CloudBackupErrors.should_offer_signup (e)) {
+#if OCULUS
+            // no question first: the Oculus Desktop account on this computer is the sign-in
+            if (!tried_account) {
+                tried_account = true;
+                signed_in = yield sign_in ();
+            } else {
+                yield Mauborgne.CloudUi.show_message (parent, _("No Cloud Backup License"),
+                    _("Your account has no Cloud Backup license."));
+            }
+#else
             switch (yield Mauborgne.CloudUi.prompt_sign_in (parent, e is CloudBackupError.LICENSE_EXPIRED)) {
                 case Mauborgne.CloudUi.SignInChoice.SIGN_IN:
                     signed_in = yield sign_in ();
@@ -544,6 +555,7 @@ public class CloudBackupFlow : Object {
                 default:
                     break;
             }
+#endif
 
             return;
         }

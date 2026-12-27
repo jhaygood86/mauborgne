@@ -2,19 +2,12 @@
 
 namespace Mauborgne.CloudUi {
 
+#if !OCULUS
     /** The "sign in or sign up" prompt after a license problem. */
     public enum SignInChoice {
         NOT_NOW,
         SIGN_IN,
         SIGN_UP
-    }
-
-#if OCULUS
-    /** What to do about having no Oculus Desktop account. */
-    public enum AccountChoice {
-        CANCEL,
-        PORTAL,
-        OPEN_SETTINGS
     }
 #endif
 }

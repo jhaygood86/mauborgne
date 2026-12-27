@@ -147,47 +147,17 @@ namespace Mauborgne.CloudUi {
         }
     }
 
-    /** No Oculus Desktop account on this computer. */
-    public async AccountChoice prompt_add_account (Gtk.Widget parent) {
+    /** No Oculus Desktop account on this computer. True if the user wants to go and add one. */
+    public async bool prompt_add_account (Gtk.Widget parent) {
         var dialog = message_dialog (parent,
             _("Add Your Oculus Desktop Account"),
-            _("Add an Oculus Desktop account in Online Accounts, then sign in again to use it for Cloud Backup."),
-            "dialog-password");
+            _("Cloud Backup signs in with your Oculus Desktop account. Add it in Online Accounts, then try again."),
+            "com.oculusdesktop.settings.onlineaccounts");
         dialog.add_button (_("Cancel"), Gtk.ResponseType.CANCEL);
-        dialog.add_button (_("Sign In Another Way…"), Gtk.ResponseType.APPLY);
-        dialog.add_button (_("Open Online Accounts"), Gtk.ResponseType.ACCEPT).add_css_class (Granite.CssClass.SUGGESTED);
+        dialog.add_button (_("Online Accounts…"), Gtk.ResponseType.ACCEPT).add_css_class (Granite.CssClass.SUGGESTED);
         dialog.set_default_response (Gtk.ResponseType.ACCEPT);
 
-        switch (yield ask (dialog)) {
-            case Gtk.ResponseType.ACCEPT:
-                return AccountChoice.OPEN_SETTINGS;
-            case Gtk.ResponseType.APPLY:
-                return AccountChoice.PORTAL;
-            default:
-                return AccountChoice.CANCEL;
-        }
-    }
-
-    public async SignInChoice prompt_sign_in (Gtk.Widget parent, bool expired) {
-        var dialog = message_dialog (parent,
-            expired ? _("Your Subscription Has Expired") : _("Sign In to Cloud Backup"),
-            expired
-                ? _("Sign in again to keep using Cloud Backup, or renew your subscription.")
-                : _("Cloud Backup is a subscription service. Sign in with your account, or sign up to get started."),
-            "dialog-password");
-        dialog.add_button (_("Not Now"), Gtk.ResponseType.CANCEL);
-        dialog.add_button (expired ? _("Renew…") : _("Sign Up…"), Gtk.ResponseType.APPLY);
-        dialog.add_button (_("Sign In…"), Gtk.ResponseType.ACCEPT).add_css_class (Granite.CssClass.SUGGESTED);
-        dialog.set_default_response (Gtk.ResponseType.ACCEPT);
-
-        switch (yield ask (dialog)) {
-            case Gtk.ResponseType.ACCEPT:
-                return SignInChoice.SIGN_IN;
-            case Gtk.ResponseType.APPLY:
-                return SignInChoice.SIGN_UP;
-            default:
-                return SignInChoice.NOT_NOW;
-        }
+        return (yield ask (dialog)) == Gtk.ResponseType.ACCEPT;
     }
 
     /** "No subscription found" after a sign-in. True if the user wants to sign up. */
