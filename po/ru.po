@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: io.github.jhaygood86.mauborgne\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 21:22-0500\n"
+"POT-Creation-Date: 2026-12-26 21:44-0500\n"
 "PO-Revision-Date: 2022-11-03 14:11+0000\n"
 "Last-Translator: lenemter <lenemter@gmail.com>\n"
 "Language-Team: Russian <https://hosted.weblate.org/projects/maurbogne/"
@@ -914,7 +914,7 @@ msgid "New look, matching the Mauborgne apps for Windows and Android"
 msgstr ""
 
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:24
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:29
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:31
 msgid ""
 "Cloud Backup: encrypted backup and automatic sync across your devices "
 "(optional, $10 per year)"
@@ -1047,7 +1047,7 @@ msgid "Updated icons!"
 msgstr "Обновлены иконки!"
 
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:159
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:72
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:74
 msgid "Justin Haygood"
 msgstr "Justin Haygood"
 
@@ -1073,11 +1073,20 @@ msgid "Made with Granite, to look and work like the rest of Oculus Desktop"
 msgstr ""
 
 #: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:27
+msgid "Follows your light or dark style"
+msgstr ""
+
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:28
+#, fuzzy
+msgid "Undo a deleted passcode"
+msgstr "Ошибка определения типа колодки"
+
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:29
 msgid ""
 "Sign in to Cloud Backup with your Oculus Desktop account from Online Accounts"
 msgstr ""
 
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:28
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:30
 msgid "Passwords and passkeys for other apps, with your permission"
 msgstr ""
 

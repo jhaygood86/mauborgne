@@ -24,6 +24,8 @@
         <p>First release for Oculus Desktop</p>
         <ul>
           <li>Made with Granite, to look and work like the rest of Oculus Desktop</li>
+          <li>Follows your light or dark style</li>
+          <li>Undo a deleted passcode</li>
           <li>Sign in to Cloud Backup with your Oculus Desktop account from Online Accounts</li>
           <li>Passwords and passkeys for other apps, with your permission</li>
           <li>Cloud Backup: encrypted backup and automatic sync across your devices (optional, $10 per year)</li>
