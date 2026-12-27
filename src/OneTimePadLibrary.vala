@@ -177,8 +177,20 @@ public class OneTimePadLibrary : Object {
     /**
      * Copies the pads (with their secrets from the keyring) and the tombstones for cloud sync.
      * The pads are detached copies, so editing a pad while a sync runs does not change them.
+     *
+     * A secret the vault key no longer opens fails the whole snapshot, because a backup replaces the cloud copy
+     * with it. Sync, which merges with that copy, may leave such pads out and get them back from it.
      */
     public async SyncSnapshot create_sync_snapshot () throws Error {
+        return yield snapshot_pads (false);
+    }
+
+    /** For sync only: what it merges with keeps the pads that are left out here. */
+    public async SyncSnapshot create_mergeable_snapshot () throws Error {
+        return yield snapshot_pads (true);
+    }
+
+    private async SyncSnapshot snapshot_pads (bool skip_unreadable) throws Error {
         prune_deleted ();
 
         var snapshot = new SyncSnapshot ();
@@ -189,7 +201,19 @@ public class OneTimePadLibrary : Object {
         sorted.sort ((a, b) => strcmp (a.identity, b.identity));
 
         foreach (var pad in sorted) {
-            var secret = pad.secret ?? yield pad.lookup_secret ();
+            string? secret = pad.secret;
+
+            try {
+                if (secret == null) {
+                    secret = yield pad.lookup_secret ();
+                }
+            } catch (VaultError.DAMAGED e) {
+                if (!skip_unreadable) {
+                    throw e;
+                }
+
+                message ("Leaving out a passcode that cannot be opened: %s", e.message);
+            }
 
             if (secret != null && secret != "") {
                 snapshot.pads.add (new SyncPad (new OneTimePad.clone_of (pad), secret));
@@ -342,6 +366,15 @@ public class OneTimePadLibrary : Object {
         }
 
         try {
+            if (deleted.size == 0) {
+                // an empty key file is zero bytes, which earlier versions could not load past
+                if (FileUtils.remove (deleted_file_name ()) != 0 && errno != Posix.ENOENT) {
+                    message ("Could not remove the list of deleted pads");
+                }
+
+                return;
+            }
+
             file.save_to_file (deleted_file_name ());
         } catch (Error e) {
             warning ("Could not save the deleted pads: %s", e.message);
@@ -383,41 +416,40 @@ public class OneTimePadLibrary : Object {
 	    while (cancellable.is_cancelled () == false && ((info = enumerator.next_file (cancellable)) != null)) {
 		    if (info.get_file_type () == FileType.REGULAR && info.get_name().has_suffix(".txt")) {
 
-		        var src_file_name = Path.build_filename(Environment.get_user_data_dir(), info.get_name());
+		        var src_file_name = Path.build_filename (Environment.get_user_data_dir (), info.get_name ());
 
-		        
-		        var key_file = new KeyFile ();
-		        key_file.load_from_file(src_file_name, KeyFileFlags.NONE);
-		        
-		        if (key_file.has_group("Deleted")) {
-
-		            foreach (var key in key_file.get_keys ("Deleted")) {
-		                deleted[Uri.unescape_string (key) ?? key] = key_file.get_int64 ("Deleted", key);
-		            }
-
-		        } else if (key_file.has_group("Issuer Names")) {
-
-		            var issuers = key_file.get_keys ("Issuer Names");
-
-		            foreach (var issuer in issuers) {
-		                issuer_display_name_map[issuer] = key_file.get_string ("Issuer Names", issuer);
-		            }
-
-		        } else {
-    		        var otp = new OneTimePad.from_keyfile(key_file);
-		        
-
-                    pads_set.add(otp);
-                    saved_modified[otp] = otp.modified_at;
-                    changed ();
+		        // one file that cannot be read must not hide the passcodes in the others
+		        try {
+		            load_file (src_file_name);
+		        } catch (Error e) {
+		            message ("Skipping %s: %s", info.get_name (), e.message);
 		        }
-		        
-
 		    }
 	    }
 
 	    if (cancellable.is_cancelled ()) {
 		    throw new IOError.CANCELLED ("Operation was cancelled");
 	    }
+    }
+
+    private void load_file (string path) throws Error {
+        var key_file = new KeyFile ();
+        key_file.load_from_file (path, KeyFileFlags.NONE);
+
+        if (key_file.has_group ("Deleted")) {
+            foreach (var key in key_file.get_keys ("Deleted")) {
+                deleted[Uri.unescape_string (key) ?? key] = key_file.get_int64 ("Deleted", key);
+            }
+        } else if (key_file.has_group ("Issuer Names")) {
+            foreach (var issuer in key_file.get_keys ("Issuer Names")) {
+                issuer_display_name_map[issuer] = key_file.get_string ("Issuer Names", issuer);
+            }
+        } else if (key_file.has_group ("PadSettings")) {
+            var otp = new OneTimePad.from_keyfile (key_file);
+
+            pads_set.add (otp);
+            saved_modified[otp] = otp.modified_at;
+            changed ();
+        }
     }
 }

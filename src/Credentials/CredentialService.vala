@@ -244,6 +244,11 @@ public class CredentialService : Object {
             }
 
             var caller = yield trust.identify (connection, sender);
+
+            if (caller.acts_for_others) {
+                throw new CredentialError.NOT_SUPPORTED ("Every request from this service is asked about");
+            }
+
             string[] wanted = {};
             var new_ones = false;
 
@@ -315,7 +320,11 @@ public class CredentialService : Object {
                 found = store.passkeys (rp_id);
             }
 
-            if (!granted (caller, Right.PASSKEYS)) {
+            // the passkey service lists only to show a choice: the person is asked when one is used
+            if (caller.acts_for_others) {
+                count_prompt (caller);
+                access.record (caller.name, "list passkeys", rp_id, true);
+            } else if (!granted (caller, Right.PASSKEYS)) {
                 var request = request_for (PromptKind.PASSKEY_SIGN_IN, caller);
                 request.site = rp_id;
                 request.origin = origin;
@@ -608,7 +617,7 @@ public class CredentialService : Object {
     }
 
     private bool granted (Caller caller, string right) {
-        return trust.can_remember && caller.identified && access.allows (caller.id, right);
+        return trust.can_remember && caller.identified && !caller.acts_for_others && access.allows (caller.id, right);
     }
 
     private PromptRequest request_for (PromptKind kind, Caller caller) {
@@ -616,7 +625,7 @@ public class CredentialService : Object {
         request.requester = caller.name;
         request.requester_id = caller.id;
         request.identified = caller.identified;
-        request.can_remember = trust.can_remember && caller.identified;
+        request.can_remember = trust.can_remember && caller.identified && !caller.acts_for_others;
 
         return request;
     }

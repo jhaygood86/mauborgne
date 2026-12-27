@@ -124,6 +124,10 @@ public class CloudBackupFlow : Object {
         try {
             snapshot = yield library.create_sync_snapshot ();
             local_items = items.load ();
+        } catch (VaultError.DAMAGED e) {
+            yield Mauborgne.CloudUi.show_message (parent, _("Cannot Back Up"),
+                _("Some of what is saved on this device can no longer be opened. Restore from your backup first, so it is not replaced."));
+            return;
         } catch (Error e) {
             yield report (e);
             return;
@@ -193,7 +197,10 @@ public class CloudBackupFlow : Object {
             yield library.add (sync_pad.pad);
         }
 
+        var set_aside = false;
+
         try {
+            set_aside = items.set_aside_unreadable ();
             items.apply (result.items);
         } catch (Error e) {
             busy.done ();
@@ -208,6 +215,10 @@ public class CloudBackupFlow : Object {
         settings.last_items_updated_at = result.items_updated_at;
 
         var sync_note = yield turn_on_sync_after (password);
+
+        if (set_aside) {
+            sync_note += " " + _("The passwords and passkeys saved on this device before could not be opened. They were set aside, not deleted.");
+        }
 
         yield Mauborgne.CloudUi.show_message (parent, _("Restored"),
             _("Restored from your backup: %s.").printf (counted (result.snapshot.pads.size, result.items)) + sync_note);

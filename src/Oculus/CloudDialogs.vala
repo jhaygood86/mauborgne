@@ -50,6 +50,33 @@ namespace Mauborgne.CloudUi {
         return (yield ask (dialog)) == Gtk.ResponseType.ACCEPT;
     }
 
+    public enum BackupOffer {
+        NOT_NOW,
+        EXPORT,
+        CLOUD_BACKUP
+    }
+
+    /** Asked once, before what was already saved is locked to this computer. Closing it is "Not Now". */
+    public async BackupOffer offer_backup (Gtk.Widget parent) {
+        var dialog = message_dialog (parent, _("Back up before your passcodes are locked?"),
+            _("Mauborgne now locks what it saves with a key that only this computer holds. If that key is lost, anything without a backup cannot be recovered. An export holds passcodes only; Cloud Backup holds passwords and passkeys too."),
+            "dialog-password");
+        dialog.add_button (_("Not Now"), Gtk.ResponseType.CANCEL);
+        dialog.add_button (_("Export Passcodes…"), Gtk.ResponseType.APPLY);
+        var cloud = dialog.add_button (_("Cloud Backup…"), Gtk.ResponseType.ACCEPT);
+        cloud.add_css_class (Granite.CssClass.SUGGESTED);
+        dialog.set_default_response (Gtk.ResponseType.ACCEPT);
+
+        switch (yield ask (dialog)) {
+            case Gtk.ResponseType.ACCEPT:
+                return BackupOffer.CLOUD_BACKUP;
+            case Gtk.ResponseType.APPLY:
+                return BackupOffer.EXPORT;
+            default:
+                return BackupOffer.NOT_NOW;
+        }
+    }
+
     /** A progress dialog the user cannot dismiss; close it with done (). */
     public class BusyDialog : Mauborgne.Dialog {
 

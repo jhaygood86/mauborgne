@@ -56,6 +56,11 @@
       <summary>Saved secrets are locked away</summary>
       <description>Secrets have been sealed with the vault key, so none may be saved unsealed</description>
     </key>
+    <key name="vault-backup-offered" type="b">
+      <default>false</default>
+      <summary>A backup was offered</summary>
+      <description>A backup was offered before saved secrets were locked away</description>
+    </key>
     <key name="cloud-offer-handled-apps" type="as">
       <default>[]</default>
       <summary>Apps that offer Cloud Backup themselves</summary>

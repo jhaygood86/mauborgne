@@ -109,6 +109,10 @@ public class KeyringSyncPasswordStore : Object, SyncPasswordStore {
             var stored = Secret.password_lookup_sync (schema, null, "kind", "sync-password");
 
             return stored == null ? null : Vault.get_default ().open (stored);
+        } catch (VaultError.DAMAGED e) {
+            // sealed with an earlier key: unknown, and the person is asked for it again
+            message ("The saved sync password can no longer be opened");
+            return null;
         } catch (Error e) {
             warning ("Could not read the sync password from the keyring: %s", e.message);
             return null;

@@ -100,6 +100,9 @@ namespace UiTests {
         Test.add_func ("/ui/cloud_menu_closed_without_choice", test_cloud_menu_closed);
         Test.add_func ("/ui/cloud_menu_unregistered", test_cloud_menu_unregistered);
         Test.add_func ("/ui/cloud_busy_dialog", test_busy_dialog);
+#if OCULUS
+        Test.add_func ("/ui/cloud_backup_offer", test_backup_offer);
+#endif
         Test.add_func ("/ui/cloud_authorization_callback", test_parse_callback);
         Test.add_func ("/ui/cloud_web_view_catches_redirect", test_web_view_redirect);
         Test.add_func ("/ui/issuer_avatar_initials", test_avatar_initials);
@@ -530,6 +533,47 @@ namespace UiTests {
         parent.destroy ();
     }
 
+#if OCULUS
+    private void test_backup_offer () {
+        if (!require_display ()) {
+            return;
+        }
+
+        var parent = make_parent ();
+        int[] answers = { Gtk.ResponseType.ACCEPT, Gtk.ResponseType.APPLY, Gtk.ResponseType.DELETE_EVENT };
+        Mauborgne.CloudUi.BackupOffer[] expected = {
+            Mauborgne.CloudUi.BackupOffer.CLOUD_BACKUP,
+            Mauborgne.CloudUi.BackupOffer.EXPORT,
+            Mauborgne.CloudUi.BackupOffer.NOT_NOW
+        };
+
+        for (int i = 0; i < answers.length; i++) {
+            var waiter = new TestSupport.Waiter ();
+            var chosen = Mauborgne.CloudUi.BackupOffer.NOT_NOW;
+            var answer = answers[i];
+            Idle.add (() => {
+                foreach (var window in Gtk.Window.list_toplevels ()) {
+                    var dialog = window as Granite.MessageDialog;
+
+                    if (dialog != null && dialog.visible) {
+                        dialog.response (answer);
+                    }
+                }
+
+                return Source.REMOVE;
+            });
+            Mauborgne.CloudUi.offer_backup.begin (parent, (obj, res) => {
+                chosen = Mauborgne.CloudUi.offer_backup.end (res);
+                waiter.done ();
+            });
+            waiter.wait ();
+            assert_true (chosen == expected[i]);
+        }
+
+        parent.destroy ();
+    }
+
+#endif
     // pure function: runs without a display
     private void test_parse_callback () {
         var ok = WebViewAuthorizationBrowser.parse_callback ("http://127.0.0.1:50000/callback?code=abc%20def&state=xyz");

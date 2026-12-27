@@ -416,6 +416,9 @@ public class OneTimePad : Object {
             secret_value = yield lookup_secret ();
         } catch (VaultError.LOCKED e) {
             return _("Locked");
+        } catch (VaultError.DAMAGED e) {
+            // not "delete it": a deletion would sync to the backup that can bring it back
+            return _("Cannot be opened. Restore from Cloud Backup");
         } catch (Error e) {
             warning ("Could not read a passcode's secret: %s", e.message);
         }

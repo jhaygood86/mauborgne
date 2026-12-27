@@ -8,6 +8,7 @@ namespace CredentialBusTests {
         Test.add_func ("/credentials/bus_generic", test_generic);
         Test.add_func ("/credentials/bus_remembered", test_remembered);
         Test.add_func ("/credentials/bus_passkeys", test_passkeys);
+        Test.add_func ("/credentials/bus_passkey_service", test_passkey_service);
         Test.add_func ("/credentials/bus_cloud_offer", test_cloud_offer);
         Test.add_func ("/credentials/bus_cloud_calls", test_cloud_calls);
         Test.add_func ("/credentials/bus_locked", test_locked);
@@ -257,6 +258,41 @@ namespace CredentialBusTests {
         }
 
         assert_cmpint (cloud.set_ups, CompareOperator.EQ, 1);
+        setup.done ();
+    }
+
+    // it asks for whatever site a browser is on, so nothing kept for it may stand in for a question
+    private void test_passkey_service () {
+        var setup = new Setup ();
+        setup.service.prompts_per_minute = 100;
+        setup.trust.remembers = true;
+        setup.trust.caller = new Caller (Caller.PASSKEY_SERVICE, "Passkeys");
+        setup.access.grant (Caller.PASSKEY_SERVICE, "Passkeys", { Right.PASSKEYS });
+        setup.prompter.choice = Choice.ALWAYS;
+
+        // listing shows a choice and asks nothing, every use is asked about
+        expect (call (setup, "ListPasskeys", new Variant ("(s)", "https://site.example")), "");
+        assert_cmpint (setup.prompter.seen.size, CompareOperator.EQ, 0);
+        assert_cmpint (setup.trust.verified, CompareOperator.EQ, 0);
+
+        expect (call (setup, "CreateCredential", passkey_args ("https://site.example", CREATION)), "");
+
+        for (int i = 0; i < 2; i++) {
+            expect (call (setup, "GetAssertion", passkey_args ("https://site.example", REQUEST)), "");
+        }
+
+        assert_cmpint (setup.prompter.seen.size, CompareOperator.EQ, 3);
+        assert_cmpint (setup.trust.verified, CompareOperator.EQ, 3);
+
+        foreach (var request in setup.prompter.seen) {
+            assert_false (request.can_remember);
+
+            foreach (var button in PromptButton.for_request (request)) {
+                assert_true (button.choice != Choice.ALWAYS);
+            }
+        }
+
+        expect (call (setup, "RequestAccess", new Variant.tuple ({ new Variant.strv ({ Right.PASSKEYS }) })), "NotSupported");
         setup.done ();
     }
 
@@ -685,6 +721,11 @@ namespace CredentialBusTests {
 
             yield mock.start ();
             var caller = yield trust.identify (session, client.unique_name);
+            mock.answer = Caller.PASSKEY_SERVICE;
+            var service = yield trust.identify (session, client.unique_name);
+            assert_true (service.acts_for_others);
+            assert_cmpstr (service.name, CompareOperator.EQ, "This computer's passkey service");
+            mock.answer = caller.id;
             assert_cmpstr (caller.id, CompareOperator.EQ, "org.example.Client");
             assert_cmpstr (caller.name, CompareOperator.EQ, "Client");
             // it was handed the process that is asking

@@ -14,6 +14,10 @@ namespace Mauborgne.AppIcon {
     }
 
     public string name_for (Gtk.IconTheme theme, string app_id) {
+        if (app_id == Caller.PASSKEY_SERVICE && theme.has_icon ("dialog-password")) {
+            return "dialog-password";
+        }
+
         var name = app_id.has_prefix ("/") ? Path.get_basename (app_id) : app_id;
 
         return theme.has_icon (name) ? name : FALLBACK;

@@ -87,7 +87,41 @@ public class MauborgneApp : Gtk.Application {
         return "io.elementary.stylesheet." + NAMES[best];
     }
 
+    private bool offering_backup = false;
+
+    /* What was already saved is sealed only after a backup has been offered, which takes a window to ask in. */
     private async void seal_saved () {
+        if (offering_backup) {
+            return;
+        }
+
+        var vault = Vault.get_default ();
+        var library = OneTimePadLibrary.get_default ();
+
+        if (VaultMigration.backup_due (vault, library, EncryptedItemStore.get_default ())) {
+            Mauborgne.MainWindow? window = null;
+
+            foreach (var open_window in get_windows ()) {
+                window = window ?? open_window as Mauborgne.MainWindow;
+            }
+
+            if (window == null) {
+                return;
+            }
+
+            offering_backup = true;
+            var choice = yield Mauborgne.CloudUi.offer_backup (window);
+            vault.backup_offered = true;
+
+            if (choice == Mauborgne.CloudUi.BackupOffer.CLOUD_BACKUP) {
+                yield window.cloud_flow.show ();
+            } else if (choice == Mauborgne.CloudUi.BackupOffer.EXPORT) {
+                yield library.export_all (window);
+            }
+
+            offering_backup = false;
+        }
+
         yield VaultMigration.run (Vault.get_default (), OneTimePadLibrary.get_default (), new KeyringItemStoreKey (),
                                   new KeyringSyncPasswordStore ());
     }
@@ -146,5 +180,6 @@ public class MauborgneApp : Gtk.Application {
         }
 
         main_window.present ();
+        seal_saved.begin ();
     }
 }

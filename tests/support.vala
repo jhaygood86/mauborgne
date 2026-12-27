@@ -108,6 +108,11 @@ namespace TestSupport {
             deleted.save_to_file (Path.build_filename (data_dir, "deleted.txt"));
             pad.to_keyfile ().save_to_file (Path.build_filename (data_dir, pad.get_file_name ()));
             issuers.save_to_file (Path.build_filename (data_dir, "issuers.txt"));
+
+            // files that cannot be read as a passcode, which must not hide the ones that can
+            FileUtils.set_contents (Path.build_filename (data_dir, "0-empty.txt"), "");
+            FileUtils.set_contents (Path.build_filename (data_dir, "broken.txt"), "not a key file");
+            FileUtils.set_contents (Path.build_filename (data_dir, "partial.txt"), "[PadSettings]\nPadType=0\n");
         } catch (Error e) {
             error ("could not write fixtures: %s", e.message);
         }

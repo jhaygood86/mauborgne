@@ -131,7 +131,7 @@ public class CloudSyncService : Object {
 
             update_status (SyncState.SYNCING, status.last_synced, _("Syncing…"));
             var changes_before = AtomicInt.get (ref changes);
-            var local = yield library.create_sync_snapshot ();
+            var local = yield library.create_mergeable_snapshot ();
             SyncSnapshot? merged = null;
             var local_items = load_items ();
             ItemSnapshot? merged_items = null;

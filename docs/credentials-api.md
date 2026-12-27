@@ -71,3 +71,7 @@ Until then every call answers `Unavailable`. Remove it with
 programs from anywhere else are refused. A person can choose "Always Allow", which is listed and removable under
 Connected Apps. Using a passkey, and keeping a permission, always asks for your password or PIN. This needs the
 "Identify other apps" and "Ask you to confirm it's you" capabilities to be allowed for Mauborgne.
+
+The computer's passkey service (`/usr/libexec/oculus-passkeys`) asks on behalf of whichever website a browser is
+showing, so nothing is kept for it: `RequestAccess` answers `NotSupported`, every sign-in and new passkey is asked about,
+and `ListPasskeys` asks nothing, as it only fills that service's chooser.

@@ -19,6 +19,18 @@
     </p>
   </description>
   <releases>
+    <release version="0.9.1" date="2026-12-27" urgency="high">
+      <description>
+        <p>Fixes a passcode list that came up empty after a restart, and locks what is saved</p>
+        <ul>
+          <li>Passcodes, passwords and passkeys are locked with a key this computer holds, after offering you a backup</li>
+          <li>Apps can ask to set up Cloud Backup</li>
+          <li>The computer's passkey service is named plainly, and every use of a passkey through it is asked about</li>
+          <li>Restoring from Cloud Backup works after the computer's key has changed</li>
+          <li>Readable menus in the sidebar</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.0" date="2026-12-26" urgency="medium">
       <description>
         <p>First release for Oculus Desktop</p>

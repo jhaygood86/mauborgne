@@ -11,6 +11,14 @@ public interface ItemStore : Object {
 
     public abstract void save (ItemSnapshot snapshot) throws Error;
 
+    /**
+     * Makes room for a restore where what is stored can no longer be opened, as after the vault key is lost. It is
+     * kept, out of the way. False if the store reads as it should; throws if that cannot be told now (locked).
+     */
+    public virtual bool set_aside_unreadable () throws Error {
+        return false;
+    }
+
     /** Folds merged items into what is stored now, keeping anything changed here since. */
     public void apply (ItemSnapshot merged) throws Error {
         var current = load ();
@@ -33,6 +41,10 @@ public interface ItemStoreKey : Object {
     public abstract uint8[]? load () throws Error;
 
     public abstract void save (uint8[] key) throws Error;
+
+    /** Keeps the current key apart, so that the next one does not overwrite it. */
+    public virtual void set_aside () throws Error {
+    }
 }
 
 public class KeyringItemStoreKey : Object, ItemStoreKey {
@@ -50,6 +62,18 @@ public class KeyringItemStoreKey : Object, ItemStoreKey {
     public void save (uint8[] key) throws Error {
         Secret.password_store_sync (schema, Secret.COLLECTION_DEFAULT, "Mauborgne passkeys and passwords key",
                                     Vault.get_default ().seal (Base64.encode (key)), null, "kind", "store-key");
+    }
+
+    public void set_aside () throws Error {
+        var stored = Secret.password_lookup_sync (schema, null, "kind", "store-key");
+
+        if (stored == null) {
+            return;
+        }
+
+        Secret.password_store_sync (schema, Secret.COLLECTION_DEFAULT, "Mauborgne earlier passkeys and passwords key",
+                                    stored, null, "kind", "store-key-set-aside");
+        Secret.password_clear_sync (schema, null, "kind", "store-key");
     }
 }
 
@@ -75,6 +99,31 @@ public class EncryptedItemStore : Object, ItemStore {
     public EncryptedItemStore (string? path = null, ItemStoreKey? keys = null) {
         this.file = File.new_for_path (path ?? Path.build_filename (Environment.get_user_data_dir (), "items.bin"));
         this.keys = keys ?? new KeyringItemStoreKey ();
+    }
+
+    public bool set_aside_unreadable () throws Error {
+        try {
+            load ();
+
+            // without a file, load () does not try the key, which the next save would
+            try {
+                keys.load ();
+            } catch (VaultError.DAMAGED e) {
+                keys.set_aside ();
+            }
+
+            return false;
+        } catch (ItemStoreError.UNREADABLE e) {
+            message ("Setting the stored items aside: %s", e.message);
+        } catch (VaultError.DAMAGED e) {
+            message ("Setting the stored items aside: %s", e.message);
+        }
+
+        var aside = File.new_for_path ("%s.unreadable-%s".printf (file.get_path (), get_real_time ().to_string ()));
+        file.move (aside, FileCopyFlags.NONE);
+        keys.set_aside ();
+
+        return true;
     }
 
     public ItemSnapshot load () throws Error {

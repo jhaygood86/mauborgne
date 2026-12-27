@@ -20,6 +20,9 @@ public errordomain CredentialError {
 }
 
 public class Caller : Object {
+    /** The system's passkey service, which asks on behalf of whichever website a browser is showing. */
+    public const string PASSKEY_SERVICE = "/usr/libexec/oculus-passkeys";
+
     /** An app ID or a program path, or "" when it cannot be known. */
     public string id { get; construct; }
     public string name { get; construct; }
@@ -30,6 +33,11 @@ public class Caller : Object {
 
     public bool identified {
         get { return id != ""; }
+    }
+
+    /** A permission kept for one that asks on behalf of others would cover every site: none is offered. */
+    public bool acts_for_others {
+        get { return id == PASSKEY_SERVICE; }
     }
 }
 
@@ -155,6 +163,10 @@ public class AppServicesTrust : Object, Trust {
 
         if (id == "") {
             throw new CredentialError.DENIED ("Mauborgne cannot tell which app is asking");
+        }
+
+        if (id == Caller.PASSKEY_SERVICE) {
+            return new Caller (id, _("This computer's passkey service"));
         }
 
         return new Caller (id, name != "" ? name : id);

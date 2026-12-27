@@ -4,6 +4,29 @@
  */
 public class VaultMigration : Object {
 
+    /**
+     * True while there is something the person should be offered a backup of before it is sealed. With nothing
+     * saved there is nothing to offer, now or later.
+     */
+    public static bool backup_due (Vault vault, OneTimePadLibrary library, ItemStore items) {
+        if (!vault.has_key || vault.backup_offered) {
+            return false;
+        }
+
+        var saved = library.get_set ().size > 0;
+
+        try {
+            saved = saved || items.load ().items.size > 0;
+        } catch (Error e) {
+            // what cannot be read now may still be there
+            saved = true;
+        }
+
+        vault.backup_offered = !saved;
+
+        return saved;
+    }
+
     public static async void run (Vault vault, OneTimePadLibrary library, ItemStoreKey items, SyncPasswordStore sync) {
         if (!vault.has_key) {
             return;

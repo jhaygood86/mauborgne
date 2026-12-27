@@ -7,6 +7,24 @@ namespace VaultTests {
         Test.add_func ("/vault/asking", test_asking);
         Test.add_func ("/vault/passcodes_and_migration", test_passcodes);
         Test.add_func ("/vault/system_service", test_service);
+        Test.add_func ("/vault/lost_key", test_lost_key);
+        Test.add_func ("/vault/backup_offer", test_backup_offer);
+    }
+
+    private void test_backup_offer () {
+        var library = OneTimePadLibrary.get_default ();
+        var items = new EncryptedItemStore (Path.build_filename (Environment.get_user_data_dir (), "offer.bin"),
+                                            new MemoryKey ());
+
+        // nothing to seal without a key
+        assert_false (VaultMigration.backup_due (new Vault (), library, items));
+
+        // the fixtures' passcode is there to lose: due until it has been answered
+        var vault = open_vault ();
+        assert_true (VaultMigration.backup_due (vault, library, items));
+        assert_true (VaultMigration.backup_due (vault, library, items));
+        vault.backup_offered = true;
+        assert_false (VaultMigration.backup_due (vault, library, items));
     }
 
     private class FakeKeys : Object, VaultKeys {
@@ -288,6 +306,159 @@ namespace VaultTests {
             library.remove.begin (other, (obj, res) => waiter.done ());
             finish (waiter);
         }
+    }
+
+    private void test_lost_key () {
+        try {
+            var path = Path.build_filename (DirUtils.make_tmp ("mauborgne-lost-XXXXXX"), "items.bin");
+            var state = new MemoryVaultState ();
+            Vault.set_default (open_vault (state));
+            var store = new EncryptedItemStore (path);
+            // the keyring is shared by the tests: start without a key
+            new KeyringItemStoreKey ().set_aside ();
+            store.save (new ItemSnapshot ());
+            assert_false (store.set_aside_unreadable ());
+            uint8[] before;
+            FileUtils.get_data (path, out before);
+
+            // locked is not lost: nothing moves
+            Vault.set_default (new Vault (null, state));
+
+            try {
+                store.set_aside_unreadable ();
+                Test.fail ();
+            } catch (VaultError.LOCKED e) {
+            }
+
+            assert_true (FileUtils.test (path, FileTest.EXISTS));
+
+            // another key, as after a reinstall
+            var keys = new FakeKeys ();
+            keys.fill = 8;
+            var vault = new Vault (keys, state);
+            vault.open_silently ();
+            Vault.set_default (vault);
+
+            try {
+                store.load ();
+                Test.fail ();
+            } catch (VaultError.DAMAGED e) {
+            }
+
+            assert_true (store.set_aside_unreadable ());
+            assert_false (FileUtils.test (path, FileTest.EXISTS));
+            store.save (new ItemSnapshot ());
+            store.load ();
+
+            // the old file is still there, as it was
+            var found = false;
+            var folder = Dir.open (Path.get_dirname (path));
+            unowned string? name;
+
+            while ((name = folder.read_name ()) != null) {
+                if (name.has_prefix ("items.bin.unreadable-")) {
+                    uint8[] kept;
+                    FileUtils.get_data (Path.build_filename (Path.get_dirname (path), name), out kept);
+                    found = kept.length == before.length && Memory.cmp (kept, before, kept.length) == 0;
+                }
+            }
+
+            assert_true (found);
+
+            // a key left without its file does not block the next save either
+            FileUtils.unlink (path);
+            var third_keys = new FakeKeys ();
+            third_keys.fill = 9;
+            var third = new Vault (third_keys, state);
+            third.open_silently ();
+            Vault.set_default (third);
+            assert_false (store.set_aside_unreadable ());
+            store.save (new ItemSnapshot ());
+
+            // the cloud password reads as unknown, and can be saved again
+            var passwords = new KeyringSyncPasswordStore ();
+            Vault.set_default (vault);
+            passwords.save ("cloud password");
+            Vault.set_default (third);
+            assert_null (passwords.load ());
+            passwords.save ("cloud password");
+            assert_cmpstr (passwords.load (), CompareOperator.EQ, "cloud password");
+            passwords.clear ();
+
+            // a passcode: a backup refuses, sync leaves it out, and adding it again brings it back
+            var library = OneTimePadLibrary.get_default ();
+            var pad = TestSupport.make_pad (OneTimePadType.TOTP, "Vault", "lost");
+            pad.secret = TestSupport.SHA1_SECRET;
+            Vault.set_default (vault);
+            var waiter = new TestSupport.Waiter ();
+            library.add.begin (pad, (obj, res) => waiter.done ());
+            waiter.wait ();
+            Vault.set_default (third);
+
+            var code = "";
+            waiter = new TestSupport.Waiter ();
+            pad.get_otp_code.begin ((obj, res) => {
+                code = pad.get_otp_code.end (res);
+                waiter.done ();
+            });
+            waiter.wait ();
+            assert_true (code.contains ("Restore"));
+
+            waiter = new TestSupport.Waiter ();
+            library.create_sync_snapshot.begin ((obj, res) => {
+                try {
+                    library.create_sync_snapshot.end (res);
+                    Test.fail ();
+                } catch (Error e) {
+                    assert_true (e is VaultError.DAMAGED);
+                }
+
+                waiter.done ();
+            });
+            waiter.wait ();
+
+            waiter = new TestSupport.Waiter ();
+            library.create_mergeable_snapshot.begin ((obj, res) => {
+                try {
+                    foreach (var sync_pad in library.create_mergeable_snapshot.end (res).pads) {
+                        assert_cmpstr (sync_pad.pad.account_name, CompareOperator.NE, "lost");
+                    }
+                } catch (Error e) {
+                    Test.fail ();
+                }
+
+                waiter.done ();
+            });
+            waiter.wait ();
+
+            var again = TestSupport.make_pad (OneTimePadType.TOTP, "Vault", "lost");
+            again.secret = TestSupport.SHA1_SECRET;
+            waiter = new TestSupport.Waiter ();
+            library.add.begin (again, (obj, res) => waiter.done ());
+            waiter.wait ();
+            string? secret = null;
+            waiter = new TestSupport.Waiter ();
+            again.lookup_secret.begin ((obj, res) => {
+                try {
+                    secret = again.lookup_secret.end (res);
+                } catch (Error e) {
+                    Test.fail ();
+                }
+
+                waiter.done ();
+            });
+            waiter.wait ();
+            assert_cmpstr (secret, CompareOperator.EQ, TestSupport.SHA1_SECRET);
+            waiter = new TestSupport.Waiter ();
+            library.remove.begin (again, (obj, res) => waiter.done ());
+            waiter.wait ();
+            new KeyringItemStoreKey ().set_aside ();
+        } catch (Error e) {
+            Test.message ("%s", e.message);
+            Test.fail ();
+        }
+
+        Vault.set_default (null);
     }
 
     /* oculus-app-services, as far as the key goes */

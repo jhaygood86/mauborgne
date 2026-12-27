@@ -53,6 +53,13 @@ menubutton.suggested > button {
     -gtk-icon-shadow: none;
 }
 
+/* menus opened from the sidebar are ordinary light (or dark) surfaces, not part of it */
+.pst-sidebar popover label,
+.pst-sidebar popover image,
+.pst-sidebar popover button {
+    color: @text_color;
+}
+
 /* dark green on peach (at least 5:1), not the sidebar's light green */
 .pst-sidebar menubutton.suggested > button,
 .pst-sidebar menubutton.suggested > button label,

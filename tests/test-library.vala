@@ -15,6 +15,7 @@ namespace LibraryTests {
         Test.add_func ("/library/tombstones_are_stored_escaped", test_tombstone_file);
         Test.add_func ("/library/old_tombstones_are_pruned", test_prune);
         Test.add_func ("/library/loads_stored_tombstones", test_loads_tombstones);
+        Test.add_func ("/library/no_tombstones_leave_no_file", test_no_tombstone_file);
         Test.add_func ("/library/secret_service_remove_leaves_tombstone", test_remove_tombstone);
         Test.add_func ("/library/secret_service_sync_snapshot_and_apply", test_snapshot_and_apply);
         Test.add_func ("/library/secret_service_add_replace_remove", test_add_replace_remove);
@@ -56,6 +57,25 @@ namespace LibraryTests {
         // written by the fixtures before the library started; the key is escaped on disk
         assert_true (library ().deleted.has_key ("Fixture Gone:old@example.com"));
         assert_true (library ().deleted["Fixture Gone:old@example.com"] == 1799999999000);
+    }
+
+    // an empty list used to be written as zero bytes, which stopped the next start from loading
+    private void test_no_tombstone_file () {
+        var kept = new Gee.HashMap<string, int64?> ();
+
+        foreach (var entry in library ().deleted.entries) {
+            kept[entry.key] = entry.value;
+        }
+
+        library ().deleted.clear ();
+        library ().deleted["Ancient:pad"] = 1;
+        library ().prune_deleted ();
+
+        assert_false (FileUtils.test (data_file ("deleted.txt"), FileTest.EXISTS));
+
+        foreach (var entry in kept.entries) {
+            library ().deleted[entry.key] = entry.value;
+        }
     }
 
     private void test_singleton () {

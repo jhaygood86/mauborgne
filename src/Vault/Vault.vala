@@ -24,10 +24,13 @@ public interface VaultKeys : Object {
 /** Remembers that secrets have been sealed, so that new ones are never written unsealed after that. */
 public interface VaultState : Object {
     public abstract bool sealed_before { get; set; }
+    /** The person was offered a backup before what they had saved was sealed. */
+    public abstract bool backup_offered { get; set; }
 }
 
 public class MemoryVaultState : Object, VaultState {
     public bool sealed_before { get; set; }
+    public bool backup_offered { get; set; }
 }
 
 public class SettingsVaultState : Object, VaultState {
@@ -40,6 +43,11 @@ public class SettingsVaultState : Object, VaultState {
     public bool sealed_before {
         get { return settings.get_boolean ("vault-in-use"); }
         set { settings.set_boolean ("vault-in-use", value); }
+    }
+
+    public bool backup_offered {
+        get { return settings.get_boolean ("vault-backup-offered"); }
+        set { settings.set_boolean ("vault-backup-offered", value); }
     }
 }
 
@@ -92,6 +100,11 @@ public class Vault : Object {
 
     public static void set_default (Vault? vault) {
         shared = vault;
+    }
+
+    public bool backup_offered {
+        get { return state.backup_offered; }
+        set { state.backup_offered = value; }
     }
 
     public bool has_key {
