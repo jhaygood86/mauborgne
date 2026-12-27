@@ -113,10 +113,33 @@ menubutton.suggested > button {
     background-color: alpha(#FFFFFF, 0.12);
 }
 
-/* one hairline between the panes: the stylesheet's wider shadow reads as a grey strip on cream */
+.pst-sidebar .sidebar,
+.pst-sidebar listview {
+    border: none;
+}
+
+/* Two header bars, one surface: the stylesheet rounds both top corners of each and draws its own edges, which shows
+ * a curve and a pale seam where they meet. Only the window's own corners stay round. */
+window paned > .pst-sidebar headerbar {
+    border-top-right-radius: 0;
+}
+
+window paned > :last-child headerbar {
+    border-top-left-radius: 0;
+}
+
+window paned headerbar {
+    border: none;
+    box-shadow: none;
+}
+
+/* the divider belongs to the sidebar, header to foot. One pixel wide: GTK still lets it be grabbed around that. */
 paned.horizontal > separator {
-    background-color: transparent;
-    background-image: linear-gradient(to right, alpha(#000000, 0.15) 1px, transparent 1px);
+    min-width: 1px;
+    margin: 0;
+    padding: 0;
+    background-color: #17301D;
+    background-image: none;
     box-shadow: none;
     border: none;
 }
