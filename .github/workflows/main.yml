@@ -51,6 +51,8 @@ jobs:
 
     - name: Fetch the crates of the OPAQUE client (it is built offline)
       run: |
+        # made here because the sandbox cannot create it: the checkout's top folder belongs to the runner's user
+        mkdir -p _build/cargo
         flatpak build --share=network --filesystem="$PWD" --env=CARGO_HOME="$PWD/_build/cargo" \
           --env=PATH=/usr/bin:/usr/lib/sdk/rust-stable/bin \
           build-dev cargo fetch --locked --manifest-path subprojects/opaque-bridge/Cargo.toml
