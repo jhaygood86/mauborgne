@@ -3,6 +3,10 @@ public class ExportWindow : Adw.Dialog {
     public OneTimePad pad { get; construct; }
 
     public ExportWindow (OneTimePad pad) {
+        Object (pad: pad);
+    }
+
+    construct {
         title = _("Export: %s").printf(pad.account_name);
 
         var toolbar_view = new Adw.ToolbarView ();
