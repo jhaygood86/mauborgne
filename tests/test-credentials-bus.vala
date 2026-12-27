@@ -8,6 +8,7 @@ namespace CredentialBusTests {
         Test.add_func ("/credentials/bus_generic", test_generic);
         Test.add_func ("/credentials/bus_remembered", test_remembered);
         Test.add_func ("/credentials/bus_passkeys", test_passkeys);
+        Test.add_func ("/credentials/bus_cloud_offer", test_cloud_offer);
         Test.add_func ("/credentials/bus_refusals_and_limits", test_limits);
         Test.add_func ("/credentials/bus_polkit", test_polkit);
         Test.add_func ("/credentials/bus_app_services", test_app_services);
@@ -82,6 +83,113 @@ namespace CredentialBusTests {
                 resume ();
             }
         }
+    }
+
+    private class FakeCloud : Object, CloudGate {
+        public bool offer = true;
+        public int declined = 0;
+        public int set_ups = 0;
+        public int refreshes = 0;
+        public int pushes = 0;
+        /** What restoring brings. */
+        public CredentialStore? restore = null;
+
+        public bool can_offer () {
+            return offer;
+        }
+
+        public void decline () {
+            declined++;
+            offer = false;
+        }
+
+        public async void set_up () {
+            set_ups++;
+            offer = false;
+
+            try {
+                if (restore != null) {
+                    restore.save_password ("restored.example", "sam", "secret");
+                }
+            } catch (Error e) {
+                error ("%s", e.message);
+            }
+        }
+
+        public async void refresh () {
+            refreshes++;
+        }
+
+        public void push () {
+            pushes++;
+        }
+    }
+
+    private Variant? call_sync (Setup setup, string method, Variant? parameters) {
+        Variant? value = null;
+        var waiter = new TestSupport.Waiter ();
+
+        setup.client.call.begin (setup.server.unique_name, CredentialService.OBJECT_PATH, IFACE, method, parameters,
+                                 null, DBusCallFlags.NONE, -1, null, (obj, res) => {
+            try {
+                value = setup.client.call.end (res);
+            } catch (Error e) {
+                Test.message ("%s: %s", method, e.message);
+            }
+
+            waiter.done ();
+        });
+        waiter.wait ();
+
+        return value;
+    }
+
+    private void test_cloud_offer () {
+        var setup = new Setup ();
+        var cloud = new FakeCloud ();
+        cloud.restore = setup.store;
+        setup.service.cloud = cloud;
+        setup.service.prompts_per_minute = 100;
+        setup.trust.remembers = true;
+
+        // a lookup that finds nothing offers to restore, and then answers from what came back
+        var found = call_sync (setup, "Lookup", new Variant ("(s)", "restored.example"));
+        assert_nonnull (found);
+        assert_cmpint ((int) found.get_child_value (0).n_children (), CompareOperator.EQ, 1);
+        assert_true (setup.prompter.seen[0].kind == PromptKind.CLOUD_LOOKUP);
+        assert_true (setup.prompter.seen[1].kind == PromptKind.PASSWORD);
+        assert_cmpint (cloud.set_ups, CompareOperator.EQ, 1);
+        assert_cmpint (cloud.refreshes, CompareOperator.EQ, 1);
+
+        // turned down, the save still happens and the offer is not made again
+        cloud.offer = true;
+        setup.prompter.seen.clear ();
+        setup.prompter.choice = Choice.DENY;
+        assert_null (call_sync (setup, "ListPasskeys", new Variant ("(s)", "https://new.example")));
+        assert_true (setup.prompter.seen[0].kind == PromptKind.CLOUD_LOOKUP);
+        assert_cmpint (cloud.declined, CompareOperator.EQ, 1);
+
+        setup.prompter.seen.clear ();
+        setup.prompter.choice = Choice.ALLOW;
+        assert_nonnull (call_sync (setup, "Save", new Variant ("(sss)", "new.example", "sam", "secret")));
+        assert_cmpint (setup.prompter.seen.size, CompareOperator.EQ, 1);
+        assert_cmpint (cloud.pushes, CompareOperator.EQ, 1);
+
+        // saving, and keeping in sync, offer it too
+        cloud.offer = true;
+        setup.prompter.seen.clear ();
+        assert_nonnull (call_sync (setup, "Save", new Variant ("(sss)", "other.example", "sam", "secret")));
+        assert_true (setup.prompter.seen[0].kind == PromptKind.CLOUD_SAVE);
+
+        cloud.offer = true;
+        setup.prompter.seen.clear ();
+        setup.prompter.choice = Choice.ALWAYS;
+        setup.prompter.rights = { Right.PASSWORDS_READ };
+        string[] wanted = { Right.PASSWORDS_READ };
+        assert_nonnull (call_sync (setup, "RequestAccess", new Variant.tuple ({ new Variant.strv (wanted) })));
+        assert_true (setup.prompter.seen[0].kind == PromptKind.KEEP_IN_SYNC);
+        assert_true (setup.prompter.seen[1].kind == PromptKind.CLOUD_SYNC);
+        setup.done ();
     }
 
     private class Setup : Object {

@@ -23,7 +23,8 @@ public class MauborgneApp : Adw.Application {
     protected override bool dbus_register (DBusConnection connection, string object_path) throws Error {
         base.dbus_register (connection, object_path);
         credentials = new CredentialHost (this, connection, new Mauborgne.DialogPrompter (this),
-                                          EncryptedItemStore.get_default ());
+                                          EncryptedItemStore.get_default (), null,
+                                          new AppCloudGate (this, EncryptedItemStore.get_default ()));
 
         return true;
     }

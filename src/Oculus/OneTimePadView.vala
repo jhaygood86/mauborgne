@@ -36,7 +36,11 @@ public class OneTimePadView : PadViewBase {
         stack = new Gtk.Stack () {
             vexpand = true
         };
-        stack.add_named (welcome, "welcome");
+        // taller than a small window
+        stack.add_named (new Gtk.ScrolledWindow () {
+            child = welcome,
+            hscrollbar_policy = Gtk.PolicyType.NEVER
+        }, "welcome");
         stack.add_named (code_view, "code");
 
         copied_toast = new Granite.Toast (_("Code copied"));

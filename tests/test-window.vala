@@ -10,6 +10,10 @@ namespace WindowTests {
         Test.add_func ("/ui/window_issuers", test_issuers);
         Test.add_func ("/ui/window_import", test_import);
         Test.add_func ("/ui/window_app_icons", test_app_icons);
+        Test.add_func ("/ui/window_cloud_gate", test_cloud_gate);
+#if OCULUS
+        Test.add_func ("/ui/window_stylesheet", test_stylesheet);
+#endif
         Test.add_func ("/ui/window_approvals", test_approvals);
         Test.add_func ("/ui/window_connected_apps", test_connected_apps);
         Test.add_func ("/ui/window_setup_key", test_setup_key);
@@ -445,6 +449,60 @@ namespace WindowTests {
 
     private async void ask (Prompter prompter, PromptRequest request, Gee.List<PromptReply> replies) {
         replies.add (yield prompter.ask (request));
+    }
+
+#if OCULUS
+    private void test_stylesheet () {
+        assert_cmpstr (MauborgneApp.stylesheet_for (null), CompareOperator.EQ, "io.elementary.stylesheet.blueberry");
+
+        var mint = Gdk.RGBA ();
+        assert_true (mint.parse ("#28bca3"));
+        assert_cmpstr (MauborgneApp.stylesheet_for (mint), CompareOperator.EQ, "io.elementary.stylesheet.mint");
+    }
+#endif
+
+    private void test_cloud_gate () {
+        if (!ready ()) {
+            return;
+        }
+
+        var app = new Gtk.Application ("io.github.jhaygood86.mauborgne", ApplicationFlags.NON_UNIQUE);
+
+        var settings = new Settings ("io.github.jhaygood86.mauborgne");
+        var gate = new AppCloudGate (app, new MemoryItemStore ());
+
+        assert_true (gate.can_offer ());
+        gate.decline ();
+        assert_false (gate.can_offer ());
+        settings.reset ("cloud-offer-declined");
+        settings.set_string ("cloud-last-backup-id", "seen");
+        assert_false (gate.can_offer ());
+        settings.reset ("cloud-last-backup-id");
+
+        // sync off: nothing to do
+        var waiter = new TestSupport.Waiter ();
+        gate.refresh.begin ((obj, res) => waiter.done ());
+        waiter.wait ();
+        gate.push ();
+
+        // sync on without a stored password: it pauses, with no window and no network
+        settings.set_boolean ("cloud-sync-enabled", true);
+        new KeyringSyncPasswordStore ().clear ();
+        waiter = new TestSupport.Waiter ();
+        gate.refresh.begin ((obj, res) => waiter.done ());
+        waiter.wait ();
+        gate.push ();
+        spin ();
+        settings.reset ("cloud-sync-enabled");
+
+        foreach (var kind in new PromptKind[] { PromptKind.CLOUD_LOOKUP, PromptKind.CLOUD_SAVE, PromptKind.CLOUD_SYNC }) {
+            var request = new PromptRequest (kind);
+            request.requester = "Example Browser";
+            request.identified = true;
+            assert_cmpstr (request.title (), CompareOperator.EQ, "Set up Cloud Backup?");
+            assert_true (request.explanation ().contains ("Example Browser"));
+            assert_cmpint (PromptButton.for_request (request).length, CompareOperator.EQ, 2);
+        }
     }
 
     private void test_app_icons () {

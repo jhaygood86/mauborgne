@@ -51,5 +51,10 @@
       <summary>Unsynced changes</summary>
       <description>Local changes have been made that the Cloud Backup has not seen</description>
     </key>
+    <key name="cloud-offer-declined" type="b">
+      <default>false</default>
+      <summary>Do not offer Cloud Backup</summary>
+      <description>Cloud Backup was offered when another app asked for a sign-in, and was turned down</description>
+    </key>
   </schema>
 </schemalist>

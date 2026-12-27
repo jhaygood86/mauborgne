@@ -3,13 +3,19 @@
  * SPDX-FileCopyrightText: 2021 Justin Haygood <jhaygood86@gmail.com>
  */
 
-/** An account in the sidebar. */
+/** An account in the sidebar. An issuer's only account stands for both, named after the issuer. */
 public class Mauborgne.PadItem : Marble.SourceList.Item {
     public OneTimePad pad { get; private set; }
+    private string? issuer;
 
-    public PadItem (OneTimePad pad) {
-        base (pad.account_name_display);
+    public PadItem (OneTimePad pad, string? issuer = null, string name = "") {
+        base (issuer != null ? name : pad.account_name_display);
         this.pad = pad;
+        this.issuer = issuer;
+    }
+
+    public override Menu? get_context_menu () {
+        return issuer != null ? IssuerItem.rename_menu (issuer) : null;
     }
 }
 
@@ -23,6 +29,10 @@ public class Mauborgne.IssuerItem : Marble.SourceList.ExpandableItem {
     }
 
     public override Menu? get_context_menu () {
+        return rename_menu (issuer);
+    }
+
+    internal static Menu rename_menu (string issuer) {
         var menu = new Menu ();
         menu.append (_("Rename…"), "win.rename-issuer::" + issuer);
 
@@ -35,7 +45,7 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
 
     private OneTimePadLibrary otp_library;
     private OneTimePadView onetimepad_view;
-    private CloudBackupFlow cloud_flow;
+    public CloudBackupFlow cloud_flow { get; private set; }
     private BrandIcons brand_icons;
     private Settings settings;
     private Marble.SourceList source_list;
@@ -283,34 +293,66 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
         };
         source_list.root.add (section);
 
-        foreach (var group in IssuerGroup.of (otp_library, pad_type, pending.hidden)) {
-            var issuer = new Mauborgne.IssuerItem (group.issuer, otp_library.get_issuer_display_name (group.issuer)) {
+        var groups = IssuerGroup.of (otp_library, pad_type, pending.hidden);
+        // by what each row says
+        groups.sort ((a, b) => shown_name (a).casefold ().collate (shown_name (b).casefold ()));
+
+        foreach (var group in groups) {
+            var issuer_name = group.issuer;
+            var display_name = otp_library.get_issuer_display_name (issuer_name);
+            var brand_icon = brand_icons.icon_name (get_display (), issuer_name);
+            Icon icon = brand_icon != null
+                ? (Icon) new ThemedIcon (brand_icon)
+                : Mauborgne.IssuerAvatar.icon (shown_name (group));
+
+            if (group.pads.size == 1) {
+                var pad = group.pads[0];
+                var only = new Mauborgne.PadItem (pad, issuer_name, shown_name (group)) {
+                    editable = true,
+                    icon = icon,
+                    tooltip = pad.account_name_display
+                };
+                only.edited.connect ((name) => otp_library.set_issuer_display_name (issuer_name, name));
+                add_pad_item (section, only);
+                continue;
+            }
+
+            var issuer = new Mauborgne.IssuerItem (issuer_name, display_name) {
                 selectable = false,
                 editable = true,
                 // a heading over its accounts, not a second level of expanders
-                collapsible = false
+                collapsible = false,
+                icon = icon
             };
-            var issuer_name = group.issuer;
             issuer.edited.connect ((name) => otp_library.set_issuer_display_name (issuer_name, name));
-
-            var brand_icon = brand_icons.icon_name (get_display (), group.issuer);
-            issuer.icon = new ThemedIcon (brand_icon ?? "avatar-default-symbolic");
             section.add (issuer);
+            group.pads.sort ((a, b) => a.account_name_display.casefold ().collate (b.account_name_display.casefold ()));
 
             foreach (var pad in group.pads) {
-                var item = new Mauborgne.PadItem (pad);
-                issuer.add (item);
-
-                if (pad.identity == settings.get_string ("selected-passcode")) {
-                    source_list.selected = item;
-                    show_pad (pad);
-                }
+                add_pad_item (issuer, new Mauborgne.PadItem (pad));
             }
 
             issuer.expand_all ();
         }
 
         section.expand_all ();
+    }
+
+    /** The issuer's name, or the account's where there is no issuer. */
+    private string shown_name (IssuerGroup group) {
+        var name = otp_library.get_issuer_display_name (group.issuer);
+
+        return name != "" ? name : group.pads[0].account_name_display;
+    }
+
+    /** Adds an account's row, and selects it if it was the one showing last. */
+    private void add_pad_item (Marble.SourceList.ExpandableItem parent, Mauborgne.PadItem item) {
+        parent.add (item);
+
+        if (item.pad.identity == settings.get_string ("selected-passcode")) {
+            source_list.selected = item;
+            show_pad (item.pad);
+        }
     }
 
     private void rename_issuer (string issuer) {

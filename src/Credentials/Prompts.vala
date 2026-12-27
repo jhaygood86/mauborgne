@@ -6,7 +6,11 @@ public enum PromptKind {
     SAVE,
     UPDATE,
     PASSKEY_SIGN_IN,
-    PASSKEY_CREATE
+    PASSKEY_CREATE,
+    /** Offers Cloud Backup while looking something up, saving, or keeping an app in sync. */
+    CLOUD_LOOKUP,
+    CLOUD_SAVE,
+    CLOUD_SYNC
 }
 
 public enum Choice {
@@ -60,6 +64,10 @@ public class PromptRequest : Object {
                 return _("Update the password for %s?").printf (site);
             case PromptKind.PASSKEY_SIGN_IN:
                 return _("Sign in to %s with a passkey?").printf (site);
+            case PromptKind.CLOUD_LOOKUP:
+            case PromptKind.CLOUD_SAVE:
+            case PromptKind.CLOUD_SYNC:
+                return _("Set up Cloud Backup?");
             default:
                 return _("Create a passkey for %s?").printf (site);
         }
@@ -89,6 +97,18 @@ public class PromptRequest : Object {
             case PromptKind.UPDATE:
                 lines.append_printf ("%s%s", lines.len > 0 ? "\n\n" : "",
                                      _("%s has a different password. The old one is kept in the item's history.").printf (requester));
+                break;
+            case PromptKind.CLOUD_LOOKUP:
+                lines.append_printf ("%s%s", lines.len > 0 ? "\n\n" : "",
+                                     _("%s is looking for a sign-in that isn't on this computer. If it is in your Cloud Backup, you can restore it now.").printf (requester));
+                break;
+            case PromptKind.CLOUD_SAVE:
+                lines.append_printf ("%s%s", lines.len > 0 ? "\n\n" : "",
+                                     _("%s is saving a sign-in. With Cloud Backup on, it is kept safe and reaches your other devices.").printf (requester));
+                break;
+            case PromptKind.CLOUD_SYNC:
+                lines.append_printf ("%s%s", lines.len > 0 ? "\n\n" : "",
+                                     _("%s stays in step with Mauborgne. With Cloud Backup on, that includes what you saved on your other devices.").printf (requester));
                 break;
             default:
                 break;
@@ -123,6 +143,12 @@ public class PromptButton : Object {
                 buttons += new PromptButton (_("Don't Save"), Choice.DENY);
                 buttons += new PromptButton (_("Save as New"), Choice.SAVE_NEW);
                 buttons += new PromptButton (_("Update"), Choice.ALLOW, true);
+                break;
+            case PromptKind.CLOUD_LOOKUP:
+            case PromptKind.CLOUD_SAVE:
+            case PromptKind.CLOUD_SYNC:
+                buttons += new PromptButton (_("Not Now"), Choice.DENY);
+                buttons += new PromptButton (_("Set Up…"), Choice.ALLOW, true);
                 break;
             case PromptKind.KEEP_IN_SYNC:
                 buttons += new PromptButton (_("Deny"), Choice.DENY);

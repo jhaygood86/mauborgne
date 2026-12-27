@@ -14,9 +14,11 @@ public class MauborgneApp : Gtk.Application {
 
     private CredentialHost? credentials = null;
     private Mauborgne.DarkStyle dark_style;
+    private Gtk.CssProvider? dark_stylesheet = null;
 
     private void update_style () {
         dark_style.dark = Gtk.Settings.get_default ().gtk_interface_color_scheme == Gtk.InterfaceColorScheme.DARK;
+        use_stylesheet ();
     }
 
     construct {
@@ -27,7 +29,8 @@ public class MauborgneApp : Gtk.Application {
     protected override bool dbus_register (DBusConnection connection, string object_path) throws Error {
         base.dbus_register (connection, object_path);
         credentials = new CredentialHost (this, connection, new Mauborgne.DialogPrompter (this),
-                                          EncryptedItemStore.get_default ());
+                                          EncryptedItemStore.get_default (), null,
+                                          new AppCloudGate (this, EncryptedItemStore.get_default ()));
 
         return true;
     }
@@ -41,10 +44,57 @@ public class MauborgneApp : Gtk.Application {
         base.dbus_unregister (connection, object_path);
     }
 
+    private void use_stylesheet () {
+        var name = stylesheet_for (Granite.Settings.get_default ().accent_color);
+        Gtk.Settings.get_default ().gtk_theme_name = name;
+
+        // GTK only picks a theme's dark half from a deprecated setting, so lay it over the light one ourselves
+        var display = Gdk.Display.get_default ();
+
+        if (dark_stylesheet != null) {
+            Gtk.StyleContext.remove_provider_for_display (display, dark_stylesheet);
+            dark_stylesheet = null;
+        }
+
+        if (Gtk.Settings.get_default ().gtk_interface_color_scheme == Gtk.InterfaceColorScheme.DARK) {
+            dark_stylesheet = new Gtk.CssProvider ();
+            dark_stylesheet.load_named (name, "dark");
+            Gtk.StyleContext.add_provider_for_display (display, dark_stylesheet, Gtk.STYLE_PROVIDER_PRIORITY_SETTINGS);
+        }
+    }
+
+    // The elementary stylesheet whose accent is nearest to the person's, as Oculus Mail picks it
+    internal static string stylesheet_for (Gdk.RGBA? accent) {
+        const string[] NAMES = { "blueberry", "strawberry", "orange", "banana", "lime", "mint",
+                                 "grape", "bubblegum", "cocoa", "slate", "latte" };
+        const uint32[] COLORS = { 0x3689e6, 0xed5353, 0xffa154, 0xf9c440, 0x68b723, 0x28bca3,
+                                  0xa56de2, 0xde3e80, 0x8a715e, 0x667885, 0xe7c591 };
+        int best = 0;
+        double best_distance = double.MAX;
+
+        for (int i = 0; accent != null && i < NAMES.length; i++) {
+            double red = accent.red * 255 - ((COLORS[i] >> 16) & 0xff);
+            double green = accent.green * 255 - ((COLORS[i] >> 8) & 0xff);
+            double blue = accent.blue * 255 - (COLORS[i] & 0xff);
+            double distance = red * red + green * green + blue * blue;
+
+            if (distance < best_distance) {
+                best_distance = distance;
+                best = i;
+            }
+        }
+
+        return "io.elementary.stylesheet." + NAMES[best];
+    }
+
     protected override void startup () {
         base.startup ();
 
         Granite.init ();
+
+        // Granite.init swaps the elementary stylesheet for an empty one; widgets get their shape and padding from it, so
+        // update_style puts it back
+        Granite.Settings.get_default ().notify["accent-color"].connect (use_stylesheet);
 
         var display = Gdk.Display.get_default ();
 

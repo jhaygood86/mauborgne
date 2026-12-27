@@ -36,6 +36,11 @@ Every call can bring up a dialog, so use a long timeout.
 `client_data_hash` is empty unless you build the client data yourself (32 bytes then). `origin` must be `https` (or
 localhost), and the site's `rpId` must be it or a parent domain of it.
 
+On a computer where Cloud Backup was never set up, a lookup that finds nothing, a save, and `RequestAccess` also
+ask the person once whether to set it up. "Not Now" is remembered. The reply waits while they do it, so give calls a
+long timeout. Where sync is on, Mauborgne refreshes before answering and uploads after saving, with or without its
+window.
+
 The `Changed (ids)` signal is sent only to connections that were given logins. It names items, never their contents.
 
 ## Errors

@@ -125,12 +125,6 @@ namespace Screenshot {
         Environment.set_variable ("XDG_DATA_HOME", data_dir, true);
         Environment.set_variable ("GSETTINGS_BACKEND", "memory", true);
 
-#if OCULUS
-        // Without the desktop's settings GTK would draw with its own default theme. Use the elementary
-        // stylesheet, as Oculus does; GTK_THEME picks another accent.
-        Environment.set_variable ("GTK_THEME", "io.elementary.stylesheet.blueberry", false);
-#endif
-
         // a private bus with a mock keyring: nothing goes near the real one
         var bus = new TestDBus (TestDBusFlags.NONE);
         var runtime_dir = Environment.get_variable ("XDG_RUNTIME_DIR");

@@ -11,7 +11,7 @@ public class CredentialHost : Object {
     private bool asked_background = false;
 
     public CredentialHost (GLib.Application application, DBusConnection connection, Prompter prompter,
-                           ItemStore items, Trust? trust = null) throws Error {
+                           ItemStore items, Trust? trust = null, CloudGate? cloud = null) throws Error {
         this.connection = connection;
 
         var chosen = trust;
@@ -25,6 +25,7 @@ public class CredentialHost : Object {
         }
 
         service = new CredentialService (new CredentialStore (items), chosen, prompter, new AccessList ());
+        service.cloud = cloud;
         service.started.connect (() => {
             application.hold ();
             ask_to_run_in_background ();

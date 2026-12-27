@@ -29,6 +29,8 @@
           <li>Sign in to Cloud Backup with your Oculus Desktop account from Online Accounts</li>
           <li>Passwords and passkeys for other apps, with your permission</li>
           <li>Permission requests show the icon of the app that is asking</li>
+          <li>Offers Cloud Backup when another app looks for a sign-in, and keeps it up to date in the background</li>
+          <li>A tidier list of passcodes, and fixes to how the app is drawn</li>
           <li>Cloud Backup: encrypted backup and automatic sync across your devices (optional, $10 per year)</li>
         </ul>
       </description>

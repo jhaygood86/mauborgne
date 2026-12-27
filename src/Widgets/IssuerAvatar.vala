@@ -70,6 +70,26 @@ namespace Mauborgne.IssuerAvatar {
         return (int) (hash % PALETTE_SIZE);
     }
 
+#if OCULUS
+    /* light enough for dark letters, and to stand out on the dark sidebar */
+    private const string[] ICON_COLORS = {
+        "#8CC794", "#FFAD7D", "#DCF0DD", "#5A9F63", "#FF9C66", "#C9D3B5", "#FFD3B8", "#A8D5AE"
+    };
+
+    /** The same avatar as an icon, for a list that only takes icons: one letter, to be legible at 16 pixels. */
+    public Icon icon (string? issuer) {
+        var letter = initials (issuer);
+        letter = letter.substring (0, letter.index_of_nth_char (1));
+        var svg = ("<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 16 16'>"
+                   + "<circle cx='8' cy='8' r='8' fill='%s'/>"
+                   + "<text x='8' y='11.6' font-family='sans-serif' font-size='10' font-weight='bold' "
+                   + "text-anchor='middle' fill='#17301D'>%s</text></svg>")
+            .printf (ICON_COLORS[color_index (issuer)], Markup.escape_text (letter));
+
+        return new BytesIcon (new Bytes (svg.data));
+    }
+#endif
+
     public Gtk.Widget create (string? issuer) {
         var label = new Gtk.Label (initials (issuer)) {
             halign = Gtk.Align.CENTER,

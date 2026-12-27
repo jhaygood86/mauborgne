@@ -37,6 +37,11 @@ public class CredentialService : Object {
     private AccessList access;
     private DBusConnection? connection = null;
 
+    /** Null where there is no Cloud Backup to offer. */
+    [DBus (visible = false)]
+    public CloudGate? cloud { get; set; }
+    private bool offering = false;
+
     private bool prompting = false;
     private Gee.LinkedList<Waiting> queue = new Gee.LinkedList<Waiting> ();
     private Gee.Map<string, Gee.ArrayList<int64?>> asked = new Gee.HashMap<string, Gee.ArrayList<int64?>> ();
@@ -109,7 +114,13 @@ public class CredentialService : Object {
             }
 
             var caller = yield trust.identify (connection, sender);
+            yield refresh ();
             var found = store.lookup (host);
+
+            if (found.size == 0) {
+                yield offer_cloud (caller, sender, PromptKind.CLOUD_LOOKUP);
+                found = store.lookup (host);
+            }
 
             if (granted (caller, Right.PASSWORDS_READ)) {
                 access.record (caller.name, "lookup", host, true);
@@ -150,6 +161,8 @@ public class CredentialService : Object {
         try {
             var caller = yield trust.identify (connection, sender);
 
+            yield refresh ();
+
             if (!granted (caller, Right.PASSWORDS_READ)) {
                 yield approve (caller, sender, request_for (PromptKind.PASSWORD, caller), "list",
                                Right.PASSWORDS_READ, false);
@@ -159,6 +172,10 @@ public class CredentialService : Object {
 
             if (trust.can_remember) {
                 listeners.add (sender);
+            }
+
+            if (store.passwords ().size == 0) {
+                yield offer_cloud (caller, sender, PromptKind.CLOUD_LOOKUP);
             }
 
             return logins (store.passwords ());
@@ -178,6 +195,9 @@ public class CredentialService : Object {
             }
 
             var caller = yield trust.identify (connection, sender);
+            yield refresh ();
+            // before looking for what it would replace: restoring may bring that
+            yield offer_cloud (caller, sender, PromptKind.CLOUD_SAVE);
             var existing = store.find (host, username);
             var replaces = existing != null && existing.password != password;
 
@@ -234,6 +254,10 @@ public class CredentialService : Object {
             }
 
             if (!new_ones) {
+                // asked again after a restart of either side: to be told of changes again
+                listeners.add (sender);
+                yield offer_cloud (caller, sender, PromptKind.CLOUD_SYNC);
+                yield refresh ();
                 return wanted;
             }
 
@@ -255,6 +279,8 @@ public class CredentialService : Object {
             access.grant (caller.id, caller.name, given);
             access.record (caller.name, "keep in sync", "", true);
             listeners.add (sender);
+            yield offer_cloud (caller, sender, PromptKind.CLOUD_SYNC);
+            yield refresh ();
 
             return given;
         } finally {
@@ -275,7 +301,13 @@ public class CredentialService : Object {
             }
 
             var caller = yield trust.identify (connection, sender);
+            yield refresh ();
             var found = store.passkeys (rp_id);
+
+            if (found.size == 0) {
+                yield offer_cloud (caller, sender, PromptKind.CLOUD_LOOKUP);
+                found = store.passkeys (rp_id);
+            }
 
             if (!granted (caller, Right.PASSKEYS)) {
                 var request = request_for (PromptKind.PASSKEY_SIGN_IN, caller);
@@ -307,12 +339,12 @@ public class CredentialService : Object {
             var parsed = passkey_request (origin, request_json);
             var hash = client_hash (client_data_hash);
             var caller = yield trust.identify (connection, sender);
-            var usable = new Gee.ArrayList<PasskeyEntry> ();
+            yield refresh ();
+            var usable = usable_passkeys (parsed);
 
-            foreach (var entry in store.passkeys (parsed.rp_id)) {
-                if (parsed.allows (entry.credential_id)) {
-                    usable.add (entry);
-                }
+            if (usable.size == 0) {
+                yield offer_cloud (caller, sender, PromptKind.CLOUD_LOOKUP);
+                usable = usable_passkeys (parsed);
             }
 
             if (usable.size == 0) {
@@ -368,6 +400,9 @@ public class CredentialService : Object {
 
             // a new passkey can replace one, so it is always shown
             yield approve (caller, sender, request, "create passkey", Right.PASSKEYS, true);
+            // before the check below: restoring may bring this account's passkey
+            yield refresh ();
+            yield offer_cloud (caller, sender, PromptKind.CLOUD_SAVE);
 
             foreach (var entry in store.passkeys (creation.rp_id)) {
                 if (entry.credential_id in excluded) {
@@ -377,12 +412,65 @@ public class CredentialService : Object {
 
             var created = Passkeys.create (creation, hash, true);
             store.add_passkey (created.credential, creation.rp_name);
+            push ();
             access.record (caller.name, "create passkey", creation.rp_id, true);
 
             return created.response;
         } finally {
             finished ();
         }
+    }
+
+    // ---- cloud backup ----------------------------------------------------------------------
+
+    /**
+     * On a computer where Cloud Backup was never set up, asks once whether to set it up now. The request goes on
+     * either way, with whatever is on this computer.
+     */
+    private async void offer_cloud (Caller caller, string sender, PromptKind kind) throws Error {
+        if (cloud == null || offering || !cloud.can_offer ()) {
+            return;
+        }
+
+        offering = true;
+
+        try {
+            var reply = yield ask (caller, sender, request_for (kind, caller));
+
+            if (reply.choice == Choice.DENY) {
+                cloud.decline ();
+            } else {
+                yield cloud.set_up ();
+            }
+        } catch (CredentialError.BUSY e) {
+            debug ("Not offering Cloud Backup now: %s", e.message);
+        } finally {
+            offering = false;
+        }
+    }
+
+    private async void refresh () {
+        if (cloud != null) {
+            yield cloud.refresh ();
+        }
+    }
+
+    private void push () {
+        if (cloud != null) {
+            cloud.push ();
+        }
+    }
+
+    private Gee.ArrayList<PasskeyEntry> usable_passkeys (Passkeys.Request parsed) throws Error {
+        var usable = new Gee.ArrayList<PasskeyEntry> ();
+
+        foreach (var entry in store.passkeys (parsed.rp_id)) {
+            if (parsed.allows (entry.credential_id)) {
+                usable.add (entry);
+            }
+        }
+
+        return usable;
     }
 
     // ---- approval --------------------------------------------------------------------------
@@ -427,6 +515,7 @@ public class CredentialService : Object {
     private string saved (string host, string username, string password) throws Error {
         var key = store.save_password (host, username, password);
         notify_changed ();
+        push ();
 
         return key;
     }

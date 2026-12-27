@@ -17,7 +17,7 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
     Mauborgne.PendingDelete pending = new Mauborgne.PendingDelete ();
     OneTimePadLibrary otp_library;
     OneTimePadView onetimepad_view;
-    CloudBackupFlow cloud_flow;
+    public CloudBackupFlow cloud_flow { get; private set; }
     BrandIcons brand_icons;
     Settings settings;
 
