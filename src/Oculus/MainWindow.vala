@@ -116,16 +116,18 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
         var cloud_button = new Gtk.Button.from_icon_name ("weather-overcast-symbolic") {
             tooltip_text = _("Cloud Backup…")
         };
+        // flat one by one: a flat bar would take the bevel off the Add button too
+        cloud_button.add_css_class ("flat");
         cloud_button.clicked.connect (() => cloud_flow.show.begin ());
 
         var action_bar = new Gtk.ActionBar ();
-        action_bar.add_css_class ("flat");
         action_bar.pack_start (add_button);
         action_bar.pack_end (cloud_button);
 
         var apps_button = new Gtk.Button.from_icon_name ("application-x-addon-symbolic") {
             tooltip_text = _("Connected Apps…")
         };
+        apps_button.add_css_class ("flat");
         apps_button.clicked.connect (() => {
             new ConnectedAppsDialog (new AccessList (), new AppServicesTrust ()).present (this);
         });
