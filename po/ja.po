@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: io.github.jhaygood86.mauborgne\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 18:27-0500\n"
+"POT-Creation-Date: 2026-12-26 21:16-0500\n"
 "PO-Revision-Date: 2021-11-15 10:50+0000\n"
 "Last-Translator: Ryo Nakano <ryonakaknock3@gmail.com>\n"
 "Language-Team: Japanese <https://hosted.weblate.org/projects/maurbogne/"
@@ -378,6 +378,7 @@ msgstr ""
 #: src/Generic/MainWindow.vala:11 src/Generic/MainWindow.vala:37
 #: src/Oculus/MainWindow.vala:47 src/Oculus/MainWindow.vala:68
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:6
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:6
 #: data/io.github.jhaygood86.mauborgne.desktop.in:2
 msgid "Mauborgne"
 msgstr "Mauborgne"
@@ -794,18 +795,22 @@ msgid_plural "Code changes in %d seconds"
 msgstr[0] ""
 
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:7
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:7
 #: data/io.github.jhaygood86.mauborgne.desktop.in:3
 msgid "2FA OTP Code Generator"
 msgstr "二段階認証用のワンタイムパスワードコードの生成アプリ"
 
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:9
+#, fuzzy
 msgid ""
-"Import OTP pads from QR codes and generate OTP codes for secure 2FA logins"
+"Import passcodes from QR codes and generate one-time codes for secure two-"
+"factor sign-ins"
 msgstr ""
 "QR コードからワンタイムパスワードコードをインポートして、安全な二段階認証ログ"
 "インに使用できるワンタイムパスワードを生成します"
 
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:12
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:17
 msgid ""
 "Mauborgne is free. An optional subscription of $10 per year adds Cloud "
 "Backup and sync across your devices."
@@ -829,6 +834,7 @@ msgid "New look, matching the Mauborgne apps for Windows and Android"
 msgstr ""
 
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:24
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:29
 msgid ""
 "Cloud Backup: encrypted backup and automatic sync across your devices "
 "(optional, $10 per year)"
@@ -960,8 +966,39 @@ msgid "Updated icons!"
 msgstr "アイコンをアップデートしました！"
 
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:159
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:72
 msgid "Justin Haygood"
 msgstr "Justin Haygood"
+
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:9
+msgid ""
+"Keep your two-factor passcodes on your computer. Add them from a QR code, a "
+"setup key or an Aegis vault, and copy a one-time code with one click."
+msgstr ""
+
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:13
+msgid ""
+"Once you allow it on this page, other apps can ask Mauborgne for your "
+"passwords and passkeys. Mauborgne shows which app is asking, and you decide "
+"each time or allow it always. Passkey private keys never leave Mauborgne."
+msgstr ""
+
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:24
+msgid "First release for Oculus Desktop"
+msgstr ""
+
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:26
+msgid "Made with Granite, to look and work like the rest of Oculus Desktop"
+msgstr ""
+
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:27
+msgid ""
+"Sign in to Cloud Backup with your Oculus Desktop account from Online Accounts"
+msgstr ""
+
+#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:28
+msgid "Passwords and passkeys for other apps, with your permission"
+msgstr ""
 
 #: data/io.github.jhaygood86.mauborgne.desktop.in:4
 msgid "Generates OTP Codes for use with 2FA environments"

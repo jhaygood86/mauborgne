@@ -195,15 +195,25 @@ namespace Screenshot {
         // another instance may be running; this one is separate
         app.flags = ApplicationFlags.NON_UNIQUE;
 
+        app.startup.connect_after (() => {
+            // there are no desktop settings off screen: set what each desktop would, before the window is built
+            var settings = Gtk.Settings.get_default ();
+#if OCULUS
+            settings.gtk_icon_theme_name = "elementary";
+            settings.gtk_font_name = "Inter 9";
+            settings.gtk_decoration_layout = "close:maximize";
+#else
+            settings.gtk_font_name = "Adwaita Sans 11";
+            settings.gtk_decoration_layout = ":close";
+#endif
+        });
+
         app.activate.connect_after (() => {
             var window = app.active_window;
             printerr ("screenshot: window %s\n", window == null ? "missing" : "up");
-#if OCULUS
-            var settings = Gtk.Settings.get_default ();
-            settings.gtk_icon_theme_name = "elementary";
-            settings.gtk_font_name = "Inter 9";
-#endif
             window.set_default_size (width, height);
+            // the off-screen display may be smaller than the picture wanted
+            window.set_size_request (width, height);
 
             Timeout.add (SETTLE_MS / 2, () => {
                 select_pad (window, "GitHub");

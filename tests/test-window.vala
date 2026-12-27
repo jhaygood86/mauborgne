@@ -14,7 +14,7 @@ namespace WindowTests {
     }
 
     private bool ready () {
-        if (!Gtk.init_check ()) {
+        if (!TestSupport.display_available ()) {
             if (Environment.get_variable ("MAUBORGNE_REQUIRE_DISPLAY") != null) {
                 Test.fail ();
             } else {

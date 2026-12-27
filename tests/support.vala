@@ -86,7 +86,8 @@ namespace TestSupport {
     }
 
     public bool display_available () {
-        return Gtk.init_check ();
+        // a second init_check says yes even when the first found no display
+        return Gtk.init_check () && Gdk.Display.get_default () != null;
     }
 
     /** Pads and issuer names that OneTimePadLibrary should find at start-up. */

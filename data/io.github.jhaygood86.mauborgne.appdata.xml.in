@@ -7,7 +7,7 @@
   <summary>2FA OTP Code Generator</summary>
   <description>
     <p>
-      Import OTP pads from QR codes and generate OTP codes for secure 2FA logins
+      Import passcodes from QR codes and generate one-time codes for secure two-factor sign-ins
     </p>
     <p>
       Mauborgne is free. An optional subscription of $10 per year adds Cloud Backup and sync across your devices.

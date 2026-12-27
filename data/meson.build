@@ -54,8 +54,10 @@ i18n.merge_file(
     install_dir: join_paths(get_option('datadir'), 'applications')
 )
 
+# each edition has its own listing: screenshot, description and release notes
 i18n.merge_file(
-    input: 'io.github.jhaygood86.mauborgne.appdata.xml.in',
+    input: get_option('platform') == 'oculus' ? 'io.github.jhaygood86.mauborgne.oculus.appdata.xml.in'
+                                              : 'io.github.jhaygood86.mauborgne.appdata.xml.in',
     output: 'io.github.jhaygood86.mauborgne.appdata.xml',
     po_dir: join_paths(meson.project_source_root(), 'po'),
     type: 'xml',

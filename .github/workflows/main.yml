@@ -47,7 +47,7 @@ jobs:
     - name: Build the dependencies
       run: |
         flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-        flatpak-builder --user --install-deps-from=flathub --force-clean --stop-at=mauborgne build-dev io.github.jhaygood86.mauborgne.yml
+        flatpak-builder --user --disable-rofiles-fuse --install-deps-from=flathub --force-clean --stop-at=mauborgne build-dev io.github.jhaygood86.mauborgne.yml
 
     - name: Fetch the crates of the OPAQUE client (it is built offline)
       run: |

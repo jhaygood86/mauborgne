@@ -31,6 +31,7 @@ public class Mauborgne.IssuerItem : Marble.SourceList.ExpandableItem {
 }
 
 public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
+    private const string BRAND_PEACH = "#FF9C66";
 
     private OneTimePadLibrary otp_library;
     private OneTimePadView onetimepad_view;
@@ -49,6 +50,9 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
     }
 
     construct {
+        // the brand's peach on the header bars, as Oculus apps show theirs (and as the listing declares)
+        new Marble.Brand (BRAND_PEACH, BRAND_PEACH).apply (this);
+
         settings = new GLib.Settings ("io.github.jhaygood86.mauborgne");
 
         default_width = settings.get_int ("window-width");
@@ -106,7 +110,8 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
             menu_model = add_menu,
             direction = Gtk.ArrowType.UP
         };
-        add_button.add_css_class ("flat");
+        // the sidebar's main action, in the brand's peach
+        add_button.add_css_class (Granite.CssClass.SUGGESTED);
 
         var cloud_button = new Gtk.Button.from_icon_name ("weather-overcast-symbolic") {
             tooltip_text = _("Cloud Backup…")

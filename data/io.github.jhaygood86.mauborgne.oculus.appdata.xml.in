@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.jhaygood86.mauborgne</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0+</project_license>
+  <name>Mauborgne</name>
+  <summary>2FA OTP Code Generator</summary>
+  <description>
+    <p>
+      Keep your two-factor passcodes on your computer. Add them from a QR code, a setup key or an Aegis vault, and copy
+      a one-time code with one click.
+    </p>
+    <p>
+      Once you allow it on this page, other apps can ask Mauborgne for your passwords and passkeys. Mauborgne shows
+      which app is asking, and you decide each time or allow it always. Passkey private keys never leave Mauborgne.
+    </p>
+    <p>
+      Mauborgne is free. An optional subscription of $10 per year adds Cloud Backup and sync across your devices.
+    </p>
+  </description>
+  <releases>
+    <release version="0.9.0" date="2026-12-26" urgency="medium">
+      <description>
+        <p>First release for Oculus Desktop</p>
+        <ul>
+          <li>Made with Granite, to look and work like the rest of Oculus Desktop</li>
+          <li>Sign in to Cloud Backup with your Oculus Desktop account from Online Accounts</li>
+          <li>Passwords and passkeys for other apps, with your permission</li>
+          <li>Cloud Backup: encrypted backup and automatic sync across your devices (optional, $10 per year)</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+  <provides>
+    <binary>io.github.jhaygood86.mauborgne</binary>
+  </provides>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/jhaygood86/mauborgne/main/data/screenshot-oculus.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-cartoon">none</content_attribute>
+    <content_attribute id="violence-fantasy">none</content_attribute>
+    <content_attribute id="violence-realistic">none</content_attribute>
+    <content_attribute id="violence-bloodshed">none</content_attribute>
+    <content_attribute id="violence-sexual">none</content_attribute>
+    <content_attribute id="violence-desecration">none</content_attribute>
+    <content_attribute id="violence-slavery">none</content_attribute>
+    <content_attribute id="violence-worship">none</content_attribute>
+    <content_attribute id="drugs-alcohol">none</content_attribute>
+    <content_attribute id="drugs-narcotics">none</content_attribute>
+    <content_attribute id="drugs-tobacco">none</content_attribute>
+    <content_attribute id="sex-nudity">none</content_attribute>
+    <content_attribute id="sex-themes">none</content_attribute>
+    <content_attribute id="sex-prostitution">none</content_attribute>
+    <content_attribute id="sex-adultery">none</content_attribute>
+    <content_attribute id="sex-appearance">none</content_attribute>
+    <content_attribute id="language-profanity">none</content_attribute>
+    <content_attribute id="language-humor">none</content_attribute>
+    <content_attribute id="language-discrimination">none</content_attribute>
+    <content_attribute id="social-chat">none</content_attribute>
+    <content_attribute id="social-info">none</content_attribute>
+    <content_attribute id="social-audio">none</content_attribute>
+    <content_attribute id="social-location">none</content_attribute>
+    <content_attribute id="social-contacts">none</content_attribute>
+    <content_attribute id="money-purchasing">none</content_attribute>
+    <content_attribute id="money-gambling">none</content_attribute>
+  </content_rating>
+  <translation type="gettext">io.github.jhaygood86.mauborgne</translation>
+  <developer id="io.github.jhaygood86">
+    <name>Justin Haygood</name>
+  </developer>
+  <launchable type="desktop-id">io.github.jhaygood86.mauborgne.desktop</launchable>
+  <branding>
+    <color type="primary" scheme_preference="light">#FF9C66</color>
+    <color type="primary" scheme_preference="dark">#FF9C66</color>
+  </branding>
+  <url type="homepage">https://linux.mauborgne.app/</url>
+  <url type="bugtracker">https://github.com/jhaygood86/mauborgne/issues</url>
+  <custom>
+    <value key="x-appcenter-color-primary">#2B5233</value>
+    <value key="x-appcenter-color-primary-text">rgb(255, 255, 255)</value>
+  </custom>
+</component>

@@ -15,7 +15,8 @@ window headerbar {
     background-color: #FBF8F3;
 }
 
-button.suggested {
+button.suggested,
+menubutton.suggested > button {
     background-image: linear-gradient(135deg, #FF9C66, #B8490D);
     color: #FFFFFF;
 }
@@ -30,6 +31,13 @@ button.suggested {
 
 .pst-sidebar headerbar {
     box-shadow: none;
+}
+
+/* The header bars carry the peach brand (Marble.Brand); what is on the sidebar's one is dark too */
+.pst-sidebar headerbar label,
+.pst-sidebar headerbar image,
+.pst-sidebar headerbar button {
+    color: #1a1a1a;
 }
 
 .pst-sidebar .sidebar,
@@ -47,6 +55,19 @@ button.suggested {
     color: #DCF0DD;
     text-shadow: none;
     -gtk-icon-shadow: none;
+}
+
+/* white on peach, not the sidebar's light green */
+.pst-sidebar menubutton.suggested > button,
+.pst-sidebar menubutton.suggested > button label,
+.pst-sidebar menubutton.suggested > button image {
+    color: #FFFFFF;
+}
+
+/* the action bar's hover wash would otherwise replace the peach */
+.pst-sidebar actionbar menubutton.suggested > button:hover {
+    background-color: transparent;
+    background-image: linear-gradient(135deg, #FFAC7E, #C9551A);
 }
 
 .pst-sidebar row:selected,
