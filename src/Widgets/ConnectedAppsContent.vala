@@ -136,6 +136,7 @@ public class Mauborgne.ConnectedAppsContent : Gtk.Box {
                     warning ("Could not remove the permission: %s", e.message);
                 }
             });
+            line.prepend (AppIcon.image (grant.app_id, 32));
             line.append (remove);
             apps.append (line);
         }

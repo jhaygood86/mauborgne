@@ -148,6 +148,7 @@ mauborgne_sources = platform_sources + files(
     'src/Credentials/Prompts.vala',
     'src/Credentials/RelyingParty.vala',
     'src/Credentials/Trust.vala',
+    'src/Widgets/AppIcon.vala',
     'src/Widgets/ApprovalContent.vala',
     'src/Widgets/ConnectedAppsContent.vala',
     'src/Items/ItemSnapshot.vala',

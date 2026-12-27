@@ -10,6 +10,13 @@ public class Mauborgne.ApprovalDialog : Mauborgne.Dialog {
         content = new ApprovalContent (request);
 
         var column = add_column ();
+
+        if (request.requester_id != "") {
+            var icon = AppIcon.image (request.requester_id, 64);
+            icon.halign = Gtk.Align.START;
+            column.append (icon);
+        }
+
         column.append (new Granite.HeaderLabel (request.title ()));
         column.append (content);
         title = _("Permission Request");

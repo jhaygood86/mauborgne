@@ -438,6 +438,7 @@ public class CredentialService : Object {
     private PromptRequest request_for (PromptKind kind, Caller caller) {
         var request = new PromptRequest (kind);
         request.requester = caller.name;
+        request.requester_id = caller.id;
         request.identified = caller.identified;
         request.can_remember = trust.can_remember && caller.identified;
 

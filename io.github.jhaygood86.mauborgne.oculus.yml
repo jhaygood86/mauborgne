@@ -18,6 +18,11 @@ finish-args:
   - '--talk-name=org.gnome.OnlineAccounts'
   # identify the apps that ask for passwords, and confirm the person
   - '--system-talk-name=com.oculusdesktop.AppFeatures'
+  # the icons of the apps that ask: Flatpak's exported icons are links into the apps' own folders
+  - '--filesystem=/var/lib/flatpak/exports:ro'
+  - '--filesystem=/var/lib/flatpak/app:ro'
+  - '--filesystem=xdg-data/flatpak/exports:ro'
+  - '--filesystem=xdg-data/flatpak/app:ro'
 
 cleanup:
 - '/include'

@@ -28,6 +28,7 @@
           <li>Undo a deleted passcode</li>
           <li>Sign in to Cloud Backup with your Oculus Desktop account from Online Accounts</li>
           <li>Passwords and passkeys for other apps, with your permission</li>
+          <li>Permission requests show the icon of the app that is asking</li>
           <li>Cloud Backup: encrypted backup and automatic sync across your devices (optional, $10 per year)</li>
         </ul>
       </description>

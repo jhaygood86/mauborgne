@@ -20,6 +20,8 @@ public enum Choice {
 public class PromptRequest : Object {
     public PromptKind kind { get; construct; }
     public string requester { get; set; default = ""; }
+    /** The app ID or program path of the app that asks, "" when it cannot be known. */
+    public string requester_id { get; set; default = ""; }
     /** False when the app cannot be checked, which the dialog has to say. */
     public bool identified { get; set; }
     public bool can_remember { get; set; }

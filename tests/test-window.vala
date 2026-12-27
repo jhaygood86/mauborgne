@@ -9,6 +9,7 @@ namespace WindowTests {
         Test.add_func ("/ui/window_export", test_export);
         Test.add_func ("/ui/window_issuers", test_issuers);
         Test.add_func ("/ui/window_import", test_import);
+        Test.add_func ("/ui/window_app_icons", test_app_icons);
         Test.add_func ("/ui/window_approvals", test_approvals);
         Test.add_func ("/ui/window_connected_apps", test_connected_apps);
         Test.add_func ("/ui/window_setup_key", test_setup_key);
@@ -438,11 +439,41 @@ namespace WindowTests {
         request.new_password = kind == PromptKind.SAVE || kind == PromptKind.UPDATE ? "new" : "";
         request.rights = kind == PromptKind.KEEP_IN_SYNC ? new string[] { Right.PASSWORDS_READ, Right.PASSKEYS } : new string[0];
 
+        request.requester_id = can_remember ? "org.example.Client" : "";
         return request;
     }
 
     private async void ask (Prompter prompter, PromptRequest request, Gee.List<PromptReply> replies) {
         replies.add (yield prompter.ask (request));
+    }
+
+    private void test_app_icons () {
+        if (!ready ()) {
+            return;
+        }
+
+        string folder;
+
+        try {
+            folder = DirUtils.make_tmp ("icons-XXXXXX");
+            var apps = Path.build_filename (folder, "hicolor/scalable/apps");
+            DirUtils.create_with_parents (apps, 0700);
+            foreach (var name in new string[] { "org.example.Client", "example-tool", Mauborgne.AppIcon.FALLBACK }) {
+                FileUtils.set_contents (Path.build_filename (apps, name + ".svg"),
+                                        "<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>");
+            }
+        } catch (Error e) {
+            assert_not_reached ();
+        }
+
+        var theme = new Gtk.IconTheme ();
+        theme.search_path = { folder };
+
+        assert_cmpstr (Mauborgne.AppIcon.name_for (theme, "org.example.Client"), CompareOperator.EQ, "org.example.Client");
+        assert_cmpstr (Mauborgne.AppIcon.name_for (theme, "/usr/bin/example-tool"), CompareOperator.EQ, "example-tool");
+        assert_cmpstr (Mauborgne.AppIcon.name_for (theme, "org.example.Unknown"), CompareOperator.EQ,
+                       Mauborgne.AppIcon.FALLBACK);
+        assert_cmpint (Mauborgne.AppIcon.image ("org.example.Unknown", 64).pixel_size, CompareOperator.EQ, 64);
     }
 
     private void test_approvals () {
