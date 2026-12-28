@@ -19,6 +19,16 @@
     </p>
   </description>
   <releases>
+    <release version="0.9.2" date="2026-12-27" urgency="medium">
+      <description>
+        <p>Turning on Cloud Backup from another app is now one guided flow</p>
+        <ul>
+          <li>It takes you through your account and cloud password and ends with sync turned on</li>
+          <li>Offers to sign up if your account has no subscription</li>
+          <li>Carries on once you add an account in Online Accounts</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.1" date="2026-12-27" urgency="high">
       <description>
         <p>Fixes a passcode list that came up empty after a restart, and locks what is saved</p>

@@ -466,6 +466,155 @@ namespace CloudServiceTests {
         assert_true (error != null && error.code == code);
     }
 
+    // ---- guided set up -------------------------------------------------------------------
+
+    /* What to type into the open dialog's password fields, and the button to press once the text is showing */
+    private class Step {
+        public string? password;
+        public string press;
+        public string? after;
+
+        public Step (string? password, string press, string? after = null) {
+            this.password = password;
+            this.press = press;
+            this.after = after;
+        }
+    }
+
+    private Gtk.Widget? find (Gtk.Widget widget, Type type, string? text) {
+        if (widget.get_type ().is_a (type) && widget.get_mapped ()
+            && (text == null || (widget is Gtk.Button && ((Gtk.Button) widget).label == text)
+                || (widget is Gtk.Label && ((Gtk.Label) widget).label == text))) {
+            return widget;
+        }
+
+        for (var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+            var found = find (child, type, text);
+
+            if (found != null) {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    private void fill (Gtk.Widget widget, string text) {
+        if (widget is Gtk.PasswordEntry) {
+            ((Gtk.PasswordEntry) widget).text = text;
+            return;
+        }
+
+        for (var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+            fill (child, text);
+        }
+    }
+
+    private void set_up (CloudBackupFlow flow, Step[] steps) {
+        var waiter = new TestSupport.Waiter ();
+        var next = 0;
+
+        var source = Timeout.add (50, () => {
+            if (next >= steps.length) {
+                return Source.CONTINUE;
+            }
+
+            foreach (var window in Gtk.Window.list_toplevels ()) {
+                var button = find (window, typeof (Gtk.Button), steps[next].press) as Gtk.Button;
+
+                if (button == null || (steps[next].after != null && find (window, typeof (Gtk.Label), steps[next].after) == null)) {
+                    continue;
+                }
+
+                if (steps[next].password != null) {
+                    fill (window, steps[next].password);
+                }
+
+                next++;
+                button.clicked ();
+                break;
+            }
+
+            return Source.CONTINUE;
+        });
+
+        flow.set_up.begin ((obj, res) => {
+            flow.set_up.end (res);
+            waiter.done ();
+        });
+        waiter.wait ();
+        Source.remove (source);
+        assert_cmpint (next, CompareOperator.EQ, steps.length);
+    }
+
+    private class UnreadableOnce : Object, ItemStore {
+        private MemoryItemStore inner = new MemoryItemStore ();
+        private bool unreadable = true;
+
+        public ItemSnapshot load () throws Error {
+            return inner.load ();
+        }
+
+        public void save (ItemSnapshot snapshot) throws Error {
+            inner.save (snapshot);
+        }
+
+        public bool set_aside_unreadable () throws Error {
+            var was = unreadable;
+            unreadable = false;
+
+            return was;
+        }
+    }
+
+    private void test_guided_set_up () {
+        if (!TestSupport.display_available () || !TestSupport.session_bus_available ()) {
+            Test.skip ("needs a display and a session bus");
+            return;
+        }
+
+#if OCULUS
+        Granite.init ();
+#else
+        Adw.init ();
+#endif
+        var parent = new Gtk.Window ();
+        parent.present ();
+
+        var server = new FakeCloudServer ();
+        var library = OneTimePadLibrary.get_default ();
+        var settings = new MemoryCloudSettings ();
+        var licenses = new LicenseService (new WebViewAuthorizationBrowser (parent), new KeyringLicenseStore ());
+        var cloud = service_for (server);
+        var items = new UnreadableOnce ();
+        var sync = new CloudSyncService (cloud, library, settings, new MemorySyncPasswordStore (), items);
+        var flow = new CloudBackupFlow.with_services (parent, library, settings, licenses, cloud, sync, items);
+
+        // giving up leaves it off and nothing registered
+        set_up (flow, { new Step (null, "Cancel") });
+        assert_false (sync.is_enabled);
+        assert_false (server.registered);
+
+        // a new cloud password: straight to it, and on even with nothing to back up
+        set_up (flow, { new Step (PASSWORD, "Turn On Sync") });
+        assert_true (sync.is_enabled);
+        assert_true (server.registered);
+        assert_nonnull (server.vault);
+
+        // the password that is already there, got wrong the first time
+        sync.disable ();
+        set_up (flow, {
+            new Step ("not the password at all", "Turn On Sync"),
+            new Step (PASSWORD, "Turn On Sync", "That cloud password is incorrect."),
+            new Step (null, "Close")
+        });
+        assert_true (sync.is_enabled);
+
+        sync.disable ();
+        server.stop ();
+        parent.destroy ();
+    }
+
     // ---- registration --------------------------------------------------------------------
 
     public void register () {
@@ -511,6 +660,7 @@ namespace CloudServiceTests {
         add_async ("/cloud/license_revoked_on_renewal", (cb) => test_license_revoked.begin (cb));
         add_async ("/cloud/license_renewal_not_hammered", (cb) => test_license_renewal_throttled.begin (cb));
         add_async ("/cloud/license_expired_kept_when_offline", (cb) => test_license_expired_offline.begin (cb));
+        Test.add_func ("/ui/cloud_set_up", test_guided_set_up);
     }
 
     private async void test_status_new () {

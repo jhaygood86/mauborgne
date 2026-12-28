@@ -44,35 +44,7 @@ public class CloudBackupFlow : Object {
 
 #endif
     public async void show () {
-        CloudBackupStatus? status = null;
-
-        // backing up and restoring both read what is saved here
-        if (!(yield Vault.get_default ().unlock ())) {
-            return;
-        }
-#if OCULUS
-        tried_account = false;
-#endif
-
-        do {
-            signed_in = false;
-            status = null;
-            Error? failure = null;
-
-            var busy = begin_busy (_("Contacting Cloud Backup…"));
-
-            try {
-                status = yield cloud.get_status ();
-            } catch (Error e) {
-                failure = e;
-            }
-
-            busy.done ();
-
-            if (failure != null) {
-                yield report (failure);
-            }
-        } while (status == null && signed_in); // a failed status because of the license: retry once signed in
+        var status = yield reach ();
 
         if (status == null) {
             return;
@@ -107,7 +79,151 @@ public class CloudBackupFlow : Object {
         }
     }
 
+    /**
+     * For a person who already chose Cloud Backup: the account and license, then the cloud password, ending with sync
+     * on. There is nothing to pick on the way. Returns when that is done or they give up.
+     */
+    public async void set_up () {
+        var status = yield reach ();
+
+        if (status == null) {
+            return;
+        }
+
+        if (status.registered) {
+            yield join_backup ();
+        } else {
+            yield start_backup ();
+        }
+    }
+
+    /* Unlocks, signs in if it has to and asks how the backup stands; null if that did not work out. */
+    private async CloudBackupStatus? reach () {
+        CloudBackupStatus? status = null;
+
+        // backing up and restoring both read what is saved here
+        if (!(yield Vault.get_default ().unlock ())) {
+            return null;
+        }
+#if OCULUS
+        tried_account = false;
+#endif
+
+        do {
+            signed_in = false;
+            status = null;
+            Error? failure = null;
+
+            var busy = begin_busy (_("Contacting Cloud Backup…"));
+
+            try {
+                status = yield cloud.get_status ();
+            } catch (Error e) {
+                failure = e;
+            }
+
+            busy.done ();
+
+            if (failure != null) {
+                yield report (failure);
+            }
+        } while (status == null && signed_in); // a failed status because of the license: retry once signed in
+
+        return status;
+    }
+
     // ---- flows ---------------------------------------------------------------------------
+
+    /* A new cloud password, and a first backup even if there is nothing to put in it yet. */
+    private async void start_backup () {
+        var dialog = new CloudPasswordDialog (CloudPasswordMode.CREATE, _("Create Cloud Password"), _("Turn On Sync"));
+
+        while (yield dialog.wait_for_response (parent)) {
+            var password = dialog.password;
+            var busy = begin_busy (_("Encrypting and uploading…"));
+            Error? failure = null;
+
+            try {
+                var snapshot = yield library.create_sync_snapshot ();
+                var info = yield cloud.back_up (password, snapshot, items.load ());
+
+                if (info.backup_id != null) {
+                    remember (info.backup_id, info.updated_at);
+                }
+
+                settings.last_items_id = info.items_id;
+                yield sync.enable (password, false);
+            } catch (Error e) {
+                failure = e;
+            }
+
+            busy.done ();
+
+            if (failure is VaultError.DAMAGED) {
+                dialog.force_close ();
+                yield Mauborgne.CloudUi.show_message (parent, _("Cannot Back Up"),
+                    _("Some of what is saved on this device can no longer be opened. Restore from your backup first, so it is not replaced."));
+                return;
+            }
+
+            if (failure == null) {
+                dialog.force_close ();
+                return;
+            }
+
+            yield report (failure);
+        }
+    }
+
+    /* The cloud password that is already there: sync merges the backup with what is here. */
+    private async void join_backup () {
+        var dialog = new CloudPasswordDialog (CloudPasswordMode.ENTER, _("Turn On Sync"), _("Turn On Sync"));
+
+        while (yield dialog.wait_for_response (parent)) {
+            var busy = begin_busy (_("Syncing…"));
+            yield sync.enable (dialog.password);
+
+            if (sync.status.state == SyncState.SYNCED) {
+                var set_aside = false;
+
+                // the password is right, so what can no longer be opened here makes way for the cloud copy
+                try {
+                    set_aside = items.set_aside_unreadable ();
+                } catch (Error e) {
+                    warning ("Could not set the stored items aside: %s", e.message);
+                }
+
+                if (set_aside) {
+                    settings.last_items_id = null;
+                    yield sync.sync_now ();
+                }
+
+                busy.done ();
+                dialog.force_close ();
+
+                if (set_aside) {
+                    yield Mauborgne.CloudUi.show_message (parent, _("Sync Is On"),
+                        _("The passwords and passkeys saved on this device before could not be opened. They were set aside, not deleted."));
+                }
+
+                return;
+            }
+
+            var failure = sync.failure;
+            var text = sync.status.text;
+            // "on" has to mean that it works
+            sync.disable ();
+            busy.done ();
+
+            if (failure is CloudBackupError.WRONG_PASSWORD) {
+                dialog.show_error (_("That cloud password is incorrect."));
+            } else if (failure != null) {
+                yield report (failure);
+            } else {
+                yield Mauborgne.CloudUi.show_message (parent, _("Sync"), text);
+            }
+        }
+    }
 
     private async void back_up (CloudBackupStatus status) {
         var password = yield ask_password (
@@ -331,9 +447,11 @@ public class CloudBackupFlow : Object {
 
     // ---- license sign-in -----------------------------------------------------------------
 
+    internal string signup_url { get; set; default = Mauborgne.CloudBackupLinks.SIGNUP_URL; }
+
     /** Opens the sign-up page inside the app. */
     public async void open_signup () {
-        var dialog = new WebPageDialog (_("Sign Up for Cloud Backup"), Mauborgne.CloudBackupLinks.SIGNUP_URL);
+        var dialog = new WebPageDialog (_("Sign Up for Cloud Backup"), signup_url);
         SourceFunc resume = open_signup.callback;
         var finished = false;
 
@@ -386,17 +504,24 @@ public class CloudBackupFlow : Object {
         }
 
         if (failure is OculusSignInError.NO_ACCOUNT) {
-            if (yield Mauborgne.CloudUi.prompt_add_account (parent)) {
-                try {
-                    yield accounts.open_settings (parent);
-                } catch (Error e) {
-                    warning ("Could not open Online Accounts: %s", e.message);
-                    yield Mauborgne.CloudUi.show_message (parent, _("Online Accounts"),
-                        _("Open System Settings, choose Online Accounts and add an Oculus Desktop account."));
-                }
+            if (!(yield Mauborgne.CloudUi.prompt_add_account (parent))) {
+                return false;
             }
 
-            return false;
+            try {
+                yield accounts.open_settings (parent);
+            } catch (Error e) {
+                warning ("Could not open Online Accounts: %s", e.message);
+                yield Mauborgne.CloudUi.show_message (parent, _("Online Accounts"),
+                    _("Open System Settings, choose Online Accounts and add an Oculus Desktop account."));
+            }
+
+            if (!(yield wait_for_account ())) {
+                return false;
+            }
+
+            parent.present ();
+            return yield sign_in ();
         }
 
         if (failure is OculusSignInError.USE_PORTAL) {
@@ -408,6 +533,11 @@ public class CloudBackupFlow : Object {
 
         if (failure is OculusSignInError.TRY_LATER) {
             yield Mauborgne.CloudUi.show_message (parent, _("Can’t Sign In Right Now"), _("Please try again later."));
+        } else if (exchange.needs_license) {
+            if (yield Mauborgne.CloudUi.prompt_no_subscription (parent, refusal_text (failure.message))) {
+                yield open_signup ();
+                return yield sign_in ();
+            }
         } else if (failure is OculusSignInError.REFUSED) {
             yield Mauborgne.CloudUi.show_message (parent, _("No Cloud Backup License"), refusal_text (failure.message));
         } else {
@@ -415,6 +545,29 @@ public class CloudBackupFlow : Object {
         }
 
         return false;
+    }
+
+    /* Until the account is added, so that the person does not have to start over. */
+    private async bool wait_for_account () {
+        var cancellable = new Cancellable ();
+        var wait = new Mauborgne.CloudUi.WaitDialog (_("Cloud Backup"),
+            _("Add your Oculus Desktop account in Online Accounts. Setup carries on by itself once it is there."));
+        wait.cancelled.connect (() => cancellable.cancel ());
+        wait.present (parent);
+        var added = false;
+
+        try {
+            yield accounts.wait_for_account (cancellable);
+            added = !cancellable.is_cancelled ();
+        } catch (Error e) {
+            if (!cancellable.is_cancelled ()) {
+                warning ("Could not wait for an account: %s", e.message);
+            }
+        }
+
+        wait.done ();
+
+        return added;
     }
 
     private Mauborgne.CloudUi.WaitDialog show_wait (Cancellable cancellable) {
@@ -557,9 +710,9 @@ public class CloudBackupFlow : Object {
             if (!tried_account) {
                 tried_account = true;
                 signed_in = yield sign_in ();
-            } else {
-                yield Mauborgne.CloudUi.show_message (parent, _("No Cloud Backup License"),
-                    _("Your account has no Cloud Backup license."));
+            } else if (yield Mauborgne.CloudUi.prompt_no_subscription (parent, _("Your account has no Cloud Backup license."))) {
+                yield open_signup ();
+                signed_in = yield sign_in ();
             }
 #else
             switch (yield Mauborgne.CloudUi.prompt_sign_in (parent, e is CloudBackupError.LICENSE_EXPIRED)) {

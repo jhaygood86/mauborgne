@@ -21,6 +21,9 @@ public interface OculusAccounts : Object {
     /** A fresh token. Throws OculusSignInError, or LicenseSignInError.CANCELLED. */
     public abstract async string access_token (Cancellable? cancellable) throws Error;
 
+    /** Returns once there is an account. Throws LicenseSignInError.CANCELLED if cancelled first. */
+    public abstract async void wait_for_account (Cancellable cancellable) throws Error;
+
     /** Opens the settings page where an account is added. */
     public abstract async void open_settings (Gtk.Window parent) throws Error;
 }
@@ -61,6 +64,27 @@ public class OnlineAccounts : Object, OculusAccounts {
         } catch (Error e) {
             throw new OculusSignInError.USE_PORTAL ("%s", DBusError.get_remote_error (e) ?? e.message);
         }
+    }
+
+    public async void wait_for_account (Cancellable cancellable) throws Error {
+        var bus = yield Bus.get (BusType.SESSION, cancellable);
+
+        while (!cancellable.is_cancelled ()) {
+            try {
+                yield find_account (bus, cancellable);
+                return;
+            } catch (OculusSignInError.NO_ACCOUNT e) {
+                // not yet
+            }
+
+            Timeout.add (1000, () => {
+                wait_for_account.callback ();
+                return Source.REMOVE;
+            });
+            yield;
+        }
+
+        throw new LicenseSignInError.CANCELLED ("Cancelled");
     }
 
     public async void open_settings (Gtk.Window parent) throws Error {
@@ -108,7 +132,11 @@ public class OculusSignIn : Object {
         public Outcome outcome;
         public string register_url = "";
         public string reason = "";
+        public string state = "";
     }
+
+    /** Set when run () failed because the account has no license, which signing up can change. */
+    public bool needs_license { get; private set; }
 
     private OculusAccounts accounts;
     private LicenseService licenses;
@@ -148,6 +176,7 @@ public class OculusSignIn : Object {
         answer = yield exchange (cancellable);
 
         if (answer.outcome != Outcome.LICENSED) {
+            needs_license = answer.state == "license_required";
             throw new OculusSignInError.REFUSED ("%s", answer.reason);
         }
     }
@@ -220,6 +249,7 @@ public class OculusSignIn : Object {
                     && (state == "registration_required" || state == "license_required" || state == "terms_required")) {
                     answer.outcome = Outcome.REGISTER;
                     answer.register_url = url;
+                    answer.state = state;
                     answer.reason = text_of (body, "reason") ?? state;
                     return answer;
                 }

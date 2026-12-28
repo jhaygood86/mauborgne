@@ -17,7 +17,7 @@ public interface CloudGate : Object {
     /** Not to be offered again. */
     public abstract void decline ();
 
-    /** Opens Cloud Backup, and returns when the person is done with it. */
+    /** Takes the person through turning Cloud Backup sync on, and returns when that is done or they give up. */
     public abstract async void set_up ();
 
     /** Brings this computer up to date, if sync is on. Does not hold a request up for long. */

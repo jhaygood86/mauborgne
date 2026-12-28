@@ -98,6 +98,26 @@ namespace OculusAccountTests {
         public bool hold = false;
         public int settings_opened = 0;
         public bool settings_missing = false;
+        /** Whether the account shows up while being waited for. */
+        public bool appears = false;
+
+        public async void wait_for_account (Cancellable cancellable) throws Error {
+            if (appears) {
+                failure = null;
+                return;
+            }
+
+            SourceFunc resume = wait_for_account.callback;
+            var source = new CancellableSource (cancellable);
+            source.set_callback (() => {
+                resume ();
+                return Source.REMOVE;
+            });
+            source.attach ();
+            yield;
+
+            throw new LicenseSignInError.CANCELLED ("cancelled");
+        }
 
         public async void open_settings (Gtk.Window parent) throws Error {
             settings_opened++;
@@ -441,6 +461,25 @@ namespace OculusAccountTests {
         return token;
     }
 
+    private Error? await_account (Cancellable cancellable) {
+        var accounts = new OnlineAccounts ();
+        var waiter = new TestSupport.Waiter ();
+        Error? thrown = null;
+
+        accounts.wait_for_account.begin (cancellable, (obj, res) => {
+            try {
+                accounts.wait_for_account.end (res);
+            } catch (Error e) {
+                thrown = e;
+            }
+
+            waiter.done ();
+        });
+        waiter.wait ();
+
+        return thrown;
+    }
+
     private void test_online_accounts () {
         Error? failure;
 
@@ -473,6 +512,25 @@ namespace OculusAccountTests {
         // GLib reports a cancelled call as its own error
         assert_true (failure is IOError.CANCELLED || failure is LicenseSignInError.CANCELLED);
         assert_cmpint (mock.oauth2.asked, CompareOperator.EQ, 3);
+
+        // waiting for an account ends when it is added, or when the person gives up
+        mock.oauth2.hold = false;
+        mock.manager.provider = "owncloud";
+        Timeout.add (200, () => {
+            mock.manager.provider = "oculus";
+            return Source.REMOVE;
+        });
+        assert_true (await_account (new Cancellable ()) == null);
+
+        mock.manager.provider = "owncloud";
+        var give_up = new Cancellable ();
+        Timeout.add (200, () => {
+            give_up.cancel ();
+            return Source.REMOVE;
+        });
+        var gave_up = await_account (give_up);
+        assert_true (gave_up is IOError.CANCELLED || gave_up is LicenseSignInError.CANCELLED);
+        mock.manager.provider = "oculus";
 
         // let the held call answer before the object goes away
         var waiter = new TestSupport.Waiter ();
@@ -604,16 +662,18 @@ namespace OculusAccountTests {
     }
 
     /* Opens Cloud Backup, pressing the button with this label when it appears */
-    private void show (CloudBackupFlow flow, string press) {
+    private void show (CloudBackupFlow flow, string press, string? then_press = null) {
         var waiter = new TestSupport.Waiter ();
         var pressed = false;
+        var again = then_press == null;
 
         var source = Timeout.add (50, () => {
             foreach (var window in Gtk.Window.list_toplevels ()) {
                 assert_null (button (window, "Not Now"));
-                var found = pressed ? null : button (window, press);
+                var found = !pressed ? button (window, press) : again ? null : button (window, then_press);
 
                 if (found != null) {
+                    again = again || pressed;
                     pressed = true;
                     found.clicked ();
                     break;
@@ -629,7 +689,7 @@ namespace OculusAccountTests {
         });
         waiter.wait ();
         Source.remove (source);
-        assert_true (pressed);
+        assert_true (pressed && again);
     }
 
     private void test_flow () {
@@ -655,7 +715,7 @@ namespace OculusAccountTests {
 
         // Cloud Backup with no license and no account: straight to adding one, with no sign-in question first
         exchange.accounts.failure = new OculusSignInError.NO_ACCOUNT ("none");
-        show (flow, "Online Accounts…");
+        show (flow, "Online Accounts…", "Cancel");
         assert_cmpint (exchange.accounts.settings_opened, CompareOperator.EQ, 1);
         assert_cmpint (exchange.browser.opened, CompareOperator.EQ, 0);
         exchange.accounts.failure = null;
@@ -675,6 +735,29 @@ namespace OculusAccountTests {
         assert_false (sign_in (flow, { "Close" }));
         assert_true (exchange.portal.page_authorization.has_prefix ("Bearer token-"));
 
+        // no license: signing up is offered, and the sign-in tried again once the page is closed
+        flow.signup_url = exchange.portal.url + "signup";
+        exchange.portal.exchanges = 0;
+        exchange.portal.statuses = { 403, 403, 200 };
+        exchange.portal.bodies = {
+            exchange.portal.bodies[0], exchange.portal.bodies[0],
+            "{\"status\":\"licensed\",\"licenseKey\":\"%s\",\"expiresIn\":600}".printf (license_token ())
+        };
+
+        var close_signup = Timeout.add (100, () => {
+            foreach (var window in Gtk.Window.list_toplevels ()) {
+                var page = window as WebPageDialog;
+
+                if (page != null && page.start_url == flow.signup_url && page.get_mapped ()) {
+                    page.close ();
+                }
+            }
+
+            return Source.CONTINUE;
+        });
+        assert_true (sign_in (flow, { "Sign Up…" }));
+        Source.remove (close_signup);
+
         // the account cannot be used: the Portal's own sign-in, which the fake closes
         exchange.accounts.failure = new OculusSignInError.USE_PORTAL ("refused");
         assert_false (sign_in (flow, {}));
@@ -683,11 +766,19 @@ namespace OculusAccountTests {
         exchange.accounts.failure = new OculusSignInError.NO_ACCOUNT ("none");
         assert_false (sign_in (flow, { "Cancel" }));
         assert_cmpint (exchange.accounts.settings_opened, CompareOperator.EQ, 0);
-        assert_false (sign_in (flow, { "Online Accounts…" }));
+        assert_false (sign_in (flow, { "Online Accounts…", "Cancel" }));
         assert_cmpint (exchange.accounts.settings_opened, CompareOperator.EQ, 1);
         // where nothing opens it, it says where to go
         exchange.accounts.settings_missing = true;
-        assert_false (sign_in (flow, { "Online Accounts…", "Close" }));
+        assert_false (sign_in (flow, { "Online Accounts…", "Close", "Cancel" }));
+        exchange.accounts.settings_missing = false;
+
+        // once it is added, the sign-in carries on by itself
+        exchange.portal.statuses = { 200 };
+        exchange.portal.bodies = { "{\"status\":\"licensed\",\"licenseKey\":\"%s\",\"expiresIn\":600}".printf (license_token ()) };
+        exchange.accounts.appears = true;
+        assert_true (sign_in (flow, { "Online Accounts…" }));
+        exchange.accounts.appears = false;
 
         // giving up on the wait
         exchange.accounts.failure = null;

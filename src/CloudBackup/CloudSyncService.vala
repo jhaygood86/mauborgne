@@ -52,6 +52,9 @@ public class CloudSyncService : Object {
 
     public SyncStatus status { get; private set; }
 
+    /** What the last sync failed with, or null. */
+    public Error? failure { get; private set; }
+
     public signal void status_changed (SyncStatus status);
 
     public CloudSyncService (CloudBackupService cloud, OneTimePadLibrary library, CloudSettings settings, SyncPasswordStore passwords,
@@ -120,6 +123,7 @@ public class CloudSyncService : Object {
         }
 
         running = true;
+        failure = null;
 
         try {
             var password = passwords.load ();
@@ -254,6 +258,8 @@ public class CloudSyncService : Object {
     }
 
     private void handle_failure (Error e) {
+        failure = e.copy ();
+
         if (e is CloudBackupError.WRONG_PASSWORD) {
             passwords.clear ();
             settings.sync_enabled = false;

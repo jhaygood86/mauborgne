@@ -75,8 +75,8 @@ public class AppCloudGate : Object, CloudGate {
             }
         });
 
-        window.cloud_flow.show.begin ((obj, res) => {
-            window.cloud_flow.show.end (res);
+        window.cloud_flow.set_up.begin ((obj, res) => {
+            window.cloud_flow.set_up.end (res);
 
             if (waiting) {
                 waiting = false;

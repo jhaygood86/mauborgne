@@ -178,7 +178,7 @@ namespace Mauborgne.CloudUi {
     public async bool prompt_add_account (Gtk.Widget parent) {
         var dialog = message_dialog (parent,
             _("Add Your Oculus Desktop Account"),
-            _("Cloud Backup signs in with your Oculus Desktop account. Add it in Online Accounts, then try again."),
+            _("Cloud Backup signs in with your Oculus Desktop account. Add it in Online Accounts to continue."),
             "com.oculusdesktop.settings.onlineaccounts");
         dialog.add_button (_("Cancel"), Gtk.ResponseType.CANCEL);
         dialog.add_button (_("Online Accounts…"), Gtk.ResponseType.ACCEPT).add_css_class (Granite.CssClass.SUGGESTED);
@@ -188,10 +188,11 @@ namespace Mauborgne.CloudUi {
     }
 
     /** "No subscription found" after a sign-in. True if the user wants to sign up. */
-    public async bool prompt_no_subscription (Gtk.Widget parent) {
+    public async bool prompt_no_subscription (Gtk.Widget parent, string? why = null) {
         var dialog = message_dialog (parent,
             _("No Subscription Found"),
-            _("This account doesn't have a Cloud Backup subscription yet. You can sign up for one now."),
+            why != null ? why + " " + _("You can sign up for one now.")
+                : _("This account doesn't have a Cloud Backup subscription yet. You can sign up for one now."),
             "dialog-information");
         dialog.add_button (_("Close"), Gtk.ResponseType.CANCEL);
         dialog.add_button (_("Sign Up…"), Gtk.ResponseType.ACCEPT).add_css_class (Granite.CssClass.SUGGESTED);

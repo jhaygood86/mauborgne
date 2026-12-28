@@ -1,7 +1,7 @@
 project(
     'io.github.jhaygood86.mauborgne', 'vala', 'c',
     meson_version: '>= 1.0',
-    version: '0.9.1'
+    version: '0.9.2'
 )
 
 vapi_dir = meson.current_source_dir() / 'vapi'

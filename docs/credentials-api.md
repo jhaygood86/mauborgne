@@ -33,7 +33,7 @@ Every call can bring up a dialog, so use a long timeout.
 | `GetAssertion (origin, request_json, client_data_hash)` | signs a WebAuthn `get()` request; the answer is a `PublicKeyCredential` as JSON |
 | `CreateCredential (origin, request_json, client_data_hash)` | creates an ES256 passkey for a WebAuthn `create()` request |
 | `GetCloudBackupStatus ()` | `on` (sync is on here; it may still be paused), `off` or `unavailable`; never shows a dialog |
-| `SetUpCloudBackup ()` | for an app whose user already chose it: opens Cloud Backup and returns the status once they are done, or close the window |
+| `SetUpCloudBackup ()` | for an app whose user already chose it: takes them through account, subscription and cloud password, turns sync on and returns the status once that is done or they cancel |
 
 `client_data_hash` is empty unless you build the client data yourself (32 bytes then). `origin` must be `https` (or
 localhost), and the site's `rpId` must be it or a parent domain of it.
