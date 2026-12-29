@@ -131,24 +131,3 @@ paned.horizontal > separator {
 .pst-sidebar label.pst-avatar {
     color: #17301D;
 }
-
-/* the view switcher sits on the green header bar */
-paned headerbar stackswitcher button {
-    background-color: transparent;
-    background-image: none;
-    border-color: alpha(#FFFFFF, 0.3);
-    box-shadow: none;
-    text-shadow: none;
-}
-
-paned headerbar stackswitcher button label {
-    color: #FFFFFF;
-}
-
-paned headerbar stackswitcher button:hover {
-    background-color: alpha(#FFFFFF, 0.1);
-}
-
-paned headerbar stackswitcher button:checked {
-    background-color: alpha(#FFFFFF, 0.24);
-}

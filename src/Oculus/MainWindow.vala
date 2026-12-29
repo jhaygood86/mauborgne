@@ -285,6 +285,9 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
         var switcher = new Gtk.StackSwitcher () {
             stack = switcher_pages
         };
+        // the header bar tabs of Oculus's own settings windows: equal widths, the selected one in the accent colour
+        ((Gtk.BoxLayout) switcher.layout_manager).homogeneous = true;
+        Marble.StackSwitcher.style (switcher);
 
         search_entry = new Gtk.SearchEntry () {
             placeholder_text = _("Search Accounts"),

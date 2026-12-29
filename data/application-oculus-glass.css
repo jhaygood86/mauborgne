@@ -50,7 +50,9 @@ window.glass paned.horizontal > separator {
 /* one pane of glass: what is in the sidebar lays none of its own over it */
 window.glass paned > .pst-sidebar > :not(headerbar),
 window.glass paned > .pst-sidebar > :not(headerbar) > *,
-window.glass paned > .pst-sidebar > :not(headerbar) > * > * {
+window.glass paned > .pst-sidebar > :not(headerbar) > * > *,
+/* the lists sit in a stack, one level further down */
+window.glass paned > .pst-sidebar > stack > * > * > * {
     background-color: transparent;
     background-image: none;
     backdrop-filter: none;
