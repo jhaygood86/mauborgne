@@ -17,6 +17,7 @@
 * **TOTP and HOTP codes** with SHA-1, SHA-256 and SHA-512, shown large with a countdown, one click to copy
 * **Secrets in your keyring**: passcode secrets are stored with libsecret (the Flatpak secrets portal in the sandbox), never in plain files
 * **Add passcodes** from a QR code image, a setup key, or an Aegis vault
+* **Passkeys and passwords**: see and search what you have saved; add, edit and import passwords (Chrome, Firefox or Bitwarden CSV). Showing or copying a password asks for your own password first
 * **Export** a passcode as a QR code, or any or all passcodes as an encrypted Aegis vault
 * **Cloud Backup** (optional, $10 per year; the app itself is free): end to end encrypted backup and automatic sync with the Mauborgne apps for Windows and Android. Your cloud password never leaves your device
 * **Sandboxed**: runs as a Flatpak with only the access it needs
@@ -68,7 +69,7 @@ flatpak run org.flatpak.Builder --user --install --force-clean build-oculus io.g
 ```
 
 Without Flatpak, run `meson setup build` (add `-Dplatform=oculus` for the Oculus build) and `meson compile -C build`.
-The Generic build needs gtk4, libadwaita-1 >= 1.5, libportal-gtk4, libsoup-3.0, webkitgtk-6.0, cotp, libsecret-1,
+The Generic build needs gtk4, libadwaita-1 >= 1.8, libportal-gtk4, libsoup-3.0, webkitgtk-6.0, cotp, libsecret-1,
 gee-0.8, json-glib-1.0, libgcrypt and, optionally, cargo (without it Cloud Backup is unavailable). The Oculus build
 needs granite-9 and marble-9 instead of libadwaita.
 

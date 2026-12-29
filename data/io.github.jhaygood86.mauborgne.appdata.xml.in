@@ -14,6 +14,16 @@
     </p>
   </description>
   <releases>
+    <release version="0.10.0" date="2026-12-28" urgency="medium">
+      <description>
+        <p>Your passkeys and passwords, in the app</p>
+        <ul>
+          <li>See your saved passkeys and passwords, and search them together with your passcodes</li>
+          <li>Add and edit passwords, or import them from a Chrome, Firefox or Bitwarden CSV file</li>
+          <li>Delete passkeys and passwords; the removal syncs to your other devices</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.0" date="2026-10-20" urgency="medium">
       <description>
         <p>Improvements</p>

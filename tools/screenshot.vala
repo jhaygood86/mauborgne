@@ -295,6 +295,16 @@ namespace Screenshot {
                 });
             }
 
+            // MAUBORGNE_SHOT=add-password pictures that dialog
+            if (Environment.get_variable ("MAUBORGNE_SHOT") == "add-password") {
+                prompt = true;
+                Timeout.add (SETTLE_MS / 2 + 200, () => {
+                    window.activate_action ("win.add-password", null);
+
+                    return Source.REMOVE;
+                });
+            }
+
             Timeout.add (SETTLE_MS, () => {
                 var shown = window;
 
@@ -310,7 +320,9 @@ namespace Screenshot {
                     var toplevels = Gtk.Window.get_toplevels ();
 
                     for (uint i = 0; i < toplevels.get_n_items (); i++) {
-                        if (toplevels.get_item (i) is Mauborgne.ApprovalDialog) {
+                        var other = (Gtk.Window) toplevels.get_item (i);
+
+                        if (other != window && other.transient_for == window && other.visible) {
                             shown = (Gtk.Window) toplevels.get_item (i);
                         }
                     }
