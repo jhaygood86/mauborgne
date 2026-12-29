@@ -1,82 +1,15 @@
 /*
- * Peach State Technologies brand on Granite: forest green, peach and cream over the Oculus style.
- * This is the light style; application-oculus-dark.css goes over it in the dark one. Widgets, spacing and shapes
- * stay the system's.
+ * Peach State Technologies brand on Granite, what every theme shares: type, spacing and the peach call to action.
+ * Colours are in the theme's own file (application-oculus-watson.css or -tokyo.css, each with a -dark one over it);
+ * application-oculus-glass.css goes over Watson under Stained Glass. Widgets and shapes stay the system's.
  */
 
-@define-color accent_color #2B5233;
-@define-color accent_color_100 #DCF0DD;
-@define-color accent_color_300 #5A9F63;
-@define-color accent_color_500 #2B5233;
-@define-color accent_color_700 #1F3A26;
-@define-color accent_color_900 #17301D;
-
-window.background,
-window:not(.oculus-brand) headerbar {
-    background-color: #FBF8F3;
-}
-
 button.suggested,
-menubutton.suggested > button {
-    /* the stylesheet's top highlight, over the peach: the border and bevel stay its own */
-    background-image: linear-gradient(to bottom, alpha(#FFFFFF, 0.2), alpha(#FFFFFF, 0)),
-                      linear-gradient(135deg, #FFAD7D, #EC7A3F);
-    color: #17301D;
-}
-
-/* Sidebar: dark green with light text */
-.pst-sidebar,
-.pst-sidebar headerbar {
-    background-color: #17301D;
-    background-image: none;
-    color: #DCF0DD;
-}
-
-.pst-sidebar headerbar {
-    box-shadow: none;
-}
-
-.pst-sidebar .sidebar,
-.pst-sidebar listview,
-.pst-sidebar scrolledwindow,
-.pst-sidebar actionbar > revealer > box {
-    background: transparent;
-    background-color: transparent;
-    color: #DCF0DD;
-}
-
-.pst-sidebar label,
-.pst-sidebar image,
-.pst-sidebar button {
-    color: #DCF0DD;
-    text-shadow: none;
-    -gtk-icon-shadow: none;
-}
-
-/* menus opened from the sidebar are ordinary light (or dark) surfaces, not part of it */
-.pst-sidebar popover label,
-.pst-sidebar popover image,
-.pst-sidebar popover button {
-    color: @text_color;
-}
-
-/* dark green on peach (at least 5:1), not the sidebar's light green */
-.pst-sidebar menubutton.suggested > button,
+menubutton.suggested > button,
 .pst-sidebar menubutton.suggested > button label,
 .pst-sidebar menubutton.suggested > button image {
+    /* dark green on peach is at least 5:1; white on it was not readable */
     color: #17301D;
-}
-
-/* the action bar's hover wash would otherwise replace the peach */
-.pst-sidebar actionbar menubutton.suggested > button:hover {
-    background-color: transparent;
-    background-image: linear-gradient(to bottom, alpha(#FFFFFF, 0.25), alpha(#FFFFFF, 0)),
-                      linear-gradient(135deg, #FFBD95, #F28A52);
-}
-
-.pst-sidebar row:selected,
-.pst-sidebar treeexpander:selected {
-    background-color: alpha(#FFFFFF, 0.16);
 }
 
 .pst-wordmark {
@@ -84,7 +17,6 @@ menubutton.suggested > button {
 }
 
 .pst-sidebar .pst-sync-status {
-    color: #8CC794;
     font-size: smaller;
 }
 
@@ -93,34 +25,26 @@ menubutton.suggested > button {
     font-family: monospace;
     font-size: 48pt;
     font-weight: 600;
-    color: #2B5233;
     letter-spacing: 2px;
-}
-
-.pst-code-expiring {
-    color: #B8490D;
 }
 
 .remaining-time {
     padding: 20px 10px 0;
 }
 
-/* white around the QR code, its quiet zone */
+/* white around the QR code, its quiet zone, in any theme and style */
 .export-window {
     background-color: #FFFFFF;
     padding: 16px;
 }
 
-/* elementary paints action bars itself; this one is part of the dark sidebar */
-.pst-sidebar actionbar,
-.pst-sidebar actionbar:backdrop {
+.pst-sidebar .sidebar,
+.pst-sidebar .source-list,
+.pst-sidebar listview,
+.pst-sidebar scrolledwindow,
+.pst-sidebar actionbar > revealer > box {
+    background: transparent;
     background-color: transparent;
-    background-image: none;
-    box-shadow: inset 0 1px alpha(#FFFFFF, 0.12);
-}
-
-.pst-sidebar actionbar button:hover {
-    background-color: alpha(#FFFFFF, 0.12);
 }
 
 .pst-sidebar .sidebar,
@@ -128,41 +52,18 @@ menubutton.suggested > button {
     border: none;
 }
 
-/* Two header bars, one surface: the stylesheet rounds both top corners of each and draws its own edges, which shows
- * a curve and a pale seam where they meet. Only the window's own corners stay round. */
-window paned > .pst-sidebar headerbar {
-    border-top-right-radius: 0;
+/* elementary paints action bars itself; this one is part of the sidebar */
+.pst-sidebar actionbar,
+.pst-sidebar actionbar:backdrop {
+    background-color: transparent;
+    background-image: none;
 }
 
-window paned > :last-child headerbar {
-    border-top-left-radius: 0;
-}
-
-/* elementary's header bar shading (Marble's brand colour replaces the whole background, gradient and all) and the
- * same edges on both halves */
-window paned headerbar,
-window.oculus-brand paned headerbar {
-    border: none;
-    background-image: linear-gradient(to bottom, alpha(@highlight_color, 0.2), alpha(@highlight_color, 0));
-    box-shadow: inset 0 1px alpha(@highlight_color, 0.2), inset 0 -1px alpha(#000000, 0.35);
-}
-
-window.oculus-brand paned headerbar:backdrop {
-    background-image: linear-gradient(to bottom, alpha(@highlight_color, 0.1), alpha(@highlight_color, 0.06));
-}
-
-/* the sidebar below it is lit from the top the same way, more gently over its height */
-window paned > .pst-sidebar {
-    background-image: linear-gradient(to bottom, alpha(@highlight_color, 0.1), alpha(@highlight_color, 0));
-}
-
-/* a faint line between the panes, header to foot: the sidebar's green, a little lighter. One pixel wide: GTK still
- * lets it be grabbed around that. */
+/* One pixel between the panes: GTK still lets it be grabbed around that */
 paned.horizontal > separator {
     min-width: 1px;
     margin: 0;
     padding: 0;
-    background-color: #2E4433;
     background-image: none;
     box-shadow: none;
     border: none;

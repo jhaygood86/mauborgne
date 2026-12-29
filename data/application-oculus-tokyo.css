@@ -1,0 +1,73 @@
+/*
+ * Tokyo: square and flat on the theme's own Tokyo Night surfaces, with the brand in the accents: the code, the
+ * wordmark, the progress bar, the Add button and the avatars. This is the light style;
+ * application-oculus-tokyo-dark.css goes over it in the dark one.
+ */
+
+/* over Marble's brand colour, which Tokyo does not take on its header bars */
+@define-color color_primary #d0d5e3;
+@define-color pst_page #e1e2e7;
+
+window.background {
+    background-color: #e1e2e7;
+    color: #343b58;
+}
+
+window headerbar,
+window headerbar:backdrop,
+.pst-sidebar {
+    background-color: #d0d5e3;
+    background-image: none;
+    box-shadow: none;
+    color: #343b58;
+}
+
+window paned headerbar,
+window paned headerbar:backdrop {
+    border: none;
+    border-bottom: 1px solid #a8aecb;
+    border-radius: 0;
+}
+
+.pst-sidebar row:selected,
+.pst-sidebar treeexpander:selected {
+    background-color: #b7c1e3;
+}
+
+.pst-wordmark {
+    color: #2B5233;
+}
+
+.pst-sidebar .pst-sync-status {
+    color: #2B5233;
+}
+
+.pst-sidebar actionbar {
+    box-shadow: inset 0 1px #a8aecb;
+}
+
+.pst-code {
+    color: #2B5233;
+}
+
+.pst-code-expiring {
+    color: #8C3A08;
+}
+
+paned.horizontal > separator {
+    background-color: #a8aecb;
+}
+
+button.suggested,
+menubutton.suggested > button,
+.pst-sidebar actionbar menubutton.suggested > button:hover {
+    background-color: #FF9C66;
+    background-image: none;
+    border-color: #FF9C66;
+}
+
+progressbar progress {
+    background-color: #3E7A4C;
+    background-image: none;
+    border-color: #3E7A4C;
+}

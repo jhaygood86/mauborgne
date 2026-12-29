@@ -98,6 +98,7 @@ if get_option('platform') == 'oculus'
     add_project_arguments('--define=OCULUS', language: 'vala')
     view_dir = 'src/Oculus'
     platform_sources = files(
+        'src/Oculus/DesktopTheme.vala',
         'src/Oculus/Dialog.vala',
         'src/Oculus/OculusLicense.vala',
         'src/Oculus/OculusRegistrationDialog.vala',

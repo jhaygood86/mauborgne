@@ -1,0 +1,57 @@
+/*
+ * Stained Glass, over Watson: the header bars and sidebar are the brand's green glass, with what is behind the window
+ * blurred through it, and the page stays solid. Less see-through than neutral glass, so light text keeps at least
+ * 4.5:1 over a white wallpaper.
+ */
+
+window.glass.background {
+    background-color: transparent;
+}
+
+window.glass .pst-page {
+    background-color: @pst_page;
+}
+
+window.glass paned > .pst-sidebar {
+    background-color: color-mix(in srgb, @pst_bar 80%, transparent);
+    background-image: none;
+    backdrop-filter: var(--brand-glass-filter, blur(12px));
+}
+
+window.glass paned headerbar,
+window.glass paned headerbar:backdrop {
+    background-color: color-mix(in srgb, @pst_bar 80%, transparent);
+    background-image: none;
+    backdrop-filter: var(--brand-glass-filter, blur(12px));
+    color: #FFFFFF;
+}
+
+/* the sidebar is glass already: its header must not lay a second pane over it */
+window.glass paned > .pst-sidebar headerbar,
+window.glass paned > .pst-sidebar headerbar:backdrop {
+    background-color: transparent;
+    backdrop-filter: none;
+}
+
+window.glass paned headerbar .title,
+window.glass paned headerbar label,
+window.glass paned headerbar windowcontrols button {
+    color: #FFFFFF;
+}
+
+window.glass paned headerbar popover label {
+    color: @text_color;
+}
+
+window.glass paned.horizontal > separator {
+    background-color: alpha(#FFFFFF, 0.25);
+}
+
+/* one pane of glass: what is in the sidebar lays none of its own over it */
+window.glass paned > .pst-sidebar > :not(headerbar),
+window.glass paned > .pst-sidebar > :not(headerbar) > *,
+window.glass paned > .pst-sidebar > :not(headerbar) > * > * {
+    background-color: transparent;
+    background-image: none;
+    backdrop-filter: none;
+}

@@ -13,12 +13,44 @@ public class MauborgneApp : Gtk.Application {
     }
 
     private CredentialHost? credentials = null;
-    private Mauborgne.DarkStyle dark_style;
     private Gtk.CssProvider? dark_stylesheet = null;
+    private Gtk.CssProvider[] brand_styles = {};
 
     private void update_style () {
-        dark_style.dark = Gtk.Settings.get_default ().gtk_interface_color_scheme == Gtk.InterfaceColorScheme.DARK;
         use_stylesheet ();
+        use_brand_style ();
+    }
+
+    /** The brand's own styles for the theme and the light or dark preference, later ones winning. */
+    private void use_brand_style () {
+        var display = Gdk.Display.get_default ();
+        var theme = Mauborgne.DesktopTheme.get_default ().name;
+        var dark = Gtk.Settings.get_default ().gtk_interface_color_scheme == Gtk.InterfaceColorScheme.DARK;
+        var colours = theme == Mauborgne.DesktopTheme.TOKYO ? "oculus-tokyo" : "oculus-watson";
+        string[] sheets = { "oculus", colours };
+
+        if (dark) {
+            sheets += colours + "-dark";
+        }
+
+        if (theme == Mauborgne.DesktopTheme.STAINED_GLASS) {
+            sheets += "oculus-glass";
+        }
+
+        foreach (var provider in brand_styles) {
+            Gtk.StyleContext.remove_provider_for_display (display, provider);
+        }
+
+        brand_styles = {};
+
+        foreach (var sheet in sheets) {
+            var provider = new Gtk.CssProvider ();
+            provider.load_from_resource ("/io/github/jhaygood86/mauborgne/application-%s.css".printf (sheet));
+            // one above the application's: Marble.Brand adds its colour at that level later, and would otherwise take
+            // the header bars' shading with it
+            Gtk.StyleContext.add_provider_for_display (display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
+            brand_styles += provider;
+        }
     }
 
     construct {
@@ -45,7 +77,8 @@ public class MauborgneApp : Gtk.Application {
     }
 
     private void use_stylesheet () {
-        var name = stylesheet_for (Granite.Settings.get_default ().accent_color);
+        var name = stylesheet_for (Granite.Settings.get_default ().accent_color,
+                                   Mauborgne.DesktopTheme.get_default ().name);
         Gtk.Settings.get_default ().gtk_theme_name = name;
 
         // GTK only picks a theme's dark half from a deprecated setting, so lay it over the light one ourselves
@@ -63,8 +96,8 @@ public class MauborgneApp : Gtk.Application {
         }
     }
 
-    // The elementary stylesheet whose accent is nearest to the person's, as Oculus Mail picks it
-    internal static string stylesheet_for (Gdk.RGBA? accent) {
+    // The elementary stylesheet of the desktop's theme whose accent is nearest to the person's, as Oculus Mail picks it
+    internal static string stylesheet_for (Gdk.RGBA? accent, string theme = Mauborgne.DesktopTheme.WATSON) {
         const string[] NAMES = { "blueberry", "strawberry", "orange", "banana", "lime", "mint",
                                  "grape", "bubblegum", "cocoa", "slate", "latte" };
         const uint32[] COLORS = { 0x3689e6, 0xed5353, 0xffa154, 0xf9c440, 0x68b723, 0x28bca3,
@@ -84,7 +117,7 @@ public class MauborgneApp : Gtk.Application {
             }
         }
 
-        return "io.elementary.stylesheet." + NAMES[best];
+        return "io.elementary.stylesheet." + NAMES[best] + Mauborgne.DesktopTheme.suffix (theme);
     }
 
     private bool offering_backup = false;
@@ -139,17 +172,10 @@ public class MauborgneApp : Gtk.Application {
 
         Gtk.IconTheme.get_for_display (display).add_resource_path ("/io/github/jhaygood86/mauborgne/");
 
-        var css_provider = new Gtk.CssProvider ();
-        css_provider.load_from_resource ("/io/github/jhaygood86/mauborgne/application-oculus.css");
-        // one above the application's: Marble.Brand adds its colour at that level later, and would otherwise take the
-        // header bars' shading with it
-        Gtk.StyleContext.add_provider_for_display (display, css_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
-
         // Granite keeps this in step with the system's light or dark preference
-        dark_style = new Mauborgne.DarkStyle (display, "/io/github/jhaygood86/mauborgne/application-oculus-dark.css",
-                                              Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
         var gtk_settings = Gtk.Settings.get_default ();
         gtk_settings.notify["gtk-interface-color-scheme"].connect (update_style);
+        Mauborgne.DesktopTheme.get_default ().notify["name"].connect (update_style);
         update_style ();
 
         // what was saved before the vault is sealed once its key is here

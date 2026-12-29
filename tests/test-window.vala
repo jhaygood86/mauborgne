@@ -420,7 +420,11 @@ namespace WindowTests {
 
         var display = Gdk.Display.get_default ();
 
-        foreach (var name in new string[] { "application-dark.css", "application-oculus-dark.css" }) {
+        // every theme's sheets too: a parse error is a warning, which fails the test
+        foreach (var name in new string[] { "application-dark.css", "application-oculus.css",
+                                            "application-oculus-watson.css", "application-oculus-watson-dark.css",
+                                            "application-oculus-glass.css", "application-oculus-tokyo.css",
+                                            "application-oculus-tokyo-dark.css" }) {
             var style = new Mauborgne.DarkStyle (display, "/io/github/jhaygood86/mauborgne/" + name,
                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
             style.dark = true;
@@ -459,6 +463,10 @@ namespace WindowTests {
         var mint = Gdk.RGBA ();
         assert_true (mint.parse ("#28bca3"));
         assert_cmpstr (MauborgneApp.stylesheet_for (mint), CompareOperator.EQ, "io.elementary.stylesheet.mint");
+        assert_cmpstr (MauborgneApp.stylesheet_for (mint, Mauborgne.DesktopTheme.TOKYO), CompareOperator.EQ,
+                       "io.elementary.stylesheet.mint-tokyo");
+        assert_cmpstr (MauborgneApp.stylesheet_for (mint, Mauborgne.DesktopTheme.STAINED_GLASS), CompareOperator.EQ,
+                       "io.elementary.stylesheet.mint-glass");
     }
 #endif
 

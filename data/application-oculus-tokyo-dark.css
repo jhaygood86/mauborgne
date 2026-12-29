@@ -1,0 +1,57 @@
+/*
+ * Tokyo in the dark: Tokyo Night surfaces, the brand in the accents.
+ */
+
+/* over Marble's brand colour, which Tokyo does not take on its header bars */
+@define-color color_primary #16161e;
+@define-color pst_page #1a1b26;
+
+window.background {
+    background-color: #1a1b26;
+    color: #c0caf5;
+}
+
+window headerbar,
+window headerbar:backdrop,
+.pst-sidebar {
+    background-color: #16161e;
+    background-image: none;
+    box-shadow: none;
+    color: #c0caf5;
+}
+
+window paned headerbar,
+window paned headerbar:backdrop {
+    border: none;
+    border-bottom: 1px solid #2f3347;
+    border-radius: 0;
+}
+
+.pst-sidebar row:selected,
+.pst-sidebar treeexpander:selected {
+    background-color: #283457;
+}
+
+.pst-wordmark {
+    color: #8FD19A;
+}
+
+.pst-sidebar .pst-sync-status {
+    color: #8FD19A;
+}
+
+.pst-sidebar actionbar {
+    box-shadow: inset 0 1px #2f3347;
+}
+
+.pst-code {
+    color: #8FD19A;
+}
+
+.pst-code-expiring {
+    color: #FF9C66;
+}
+
+paned.horizontal > separator {
+    background-color: #2f3347;
+}

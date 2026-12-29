@@ -52,6 +52,8 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
     private Gtk.Box sidebar;
     private Mauborgne.PendingDelete pending = new Mauborgne.PendingDelete ();
 
+    private ulong theme_id = 0;
+
     public MainWindow (Gtk.Application application) {
         Object (
             application: application,
@@ -63,6 +65,10 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
     construct {
         // Peach State green on the header bars, the sidebar's colour, as Oculus apps show theirs (and as the listing declares)
         new Marble.Brand (BRAND_GREEN, BRAND_GREEN).apply (this);
+
+        var theme = DesktopTheme.get_default ();
+        theme_id = theme.notify["name"].connect (follow_theme);
+        follow_theme ();
 
         settings = new GLib.Settings ("io.github.jhaygood86.mauborgne");
 
@@ -223,9 +229,29 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
             settings.set_int ("window-height", get_height ());
             // closing is the end of the chance to undo
             pending.commit.begin ();
+            // the theme outlives the window
+            DesktopTheme.get_default ().disconnect (theme_id);
+            theme_id = 0;
 
             return false;
         });
+    }
+
+    /** Tokyo keeps its own header bars; under Stained Glass they and the sidebar are glass. */
+    private void follow_theme () {
+        var name = DesktopTheme.get_default ().name;
+
+        if (name == DesktopTheme.TOKYO) {
+            remove_css_class ("oculus-brand");
+        } else {
+            add_css_class ("oculus-brand");
+        }
+
+        if (name == DesktopTheme.STAINED_GLASS) {
+            add_css_class ("glass");
+        } else {
+            remove_css_class ("glass");
+        }
     }
 
     private void add_actions () {

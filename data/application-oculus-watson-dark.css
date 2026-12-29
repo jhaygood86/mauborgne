@@ -1,0 +1,27 @@
+/*
+ * Watson in the dark: the same forest green and peach, on a green-black page instead of cream. The green header bars
+ * and sidebar stay, so the app looks like itself in either style. Text colours are at least 4.5:1 on their surfaces.
+ */
+
+@define-color accent_color #8FD19A;
+@define-color accent_color_100 #DCF0DD;
+@define-color accent_color_300 #8FD19A;
+@define-color accent_color_500 #3E7A4C;
+@define-color accent_color_700 #2B5233;
+@define-color accent_color_900 #17301D;
+
+@define-color pst_page #0F1711;
+
+window.background,
+window:not(.oculus-brand) headerbar {
+    background-color: @pst_page;
+    color: #E6EFE3;
+}
+
+.pst-code {
+    color: #8FD19A;
+}
+
+.pst-code-expiring {
+    color: #FF9C66;
+}

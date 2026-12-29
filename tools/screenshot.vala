@@ -214,12 +214,21 @@ namespace Screenshot {
                 // (absent) preference has been read
                 if (Environment.get_variable ("MAUBORGNE_SHOT_DARK") != null) {
 #if OCULUS
-                    Gtk.Settings.get_default ().gtk_interface_color_scheme = Gtk.InterfaceColorScheme.DARK;
+                    // through Granite, which would take back a scheme set on GTK alone
+                    Granite.StyleManager.get_default ().color_scheme = Gtk.InterfaceColorScheme.DARK;
 #else
                     Adw.StyleManager.get_default ().color_scheme = Adw.ColorScheme.FORCE_DARK;
 #endif
                 }
 
+#if OCULUS
+                // MAUBORGNE_SHOT_THEME pictures a desktop theme, as if the portal had said so
+                var theme = Environment.get_variable ("MAUBORGNE_SHOT_THEME");
+
+                if (theme != null) {
+                    Mauborgne.DesktopTheme.get_default ().name = theme;
+                }
+#endif
                 select_pad (window, "GitHub");
 
                 return Source.REMOVE;

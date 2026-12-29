@@ -48,6 +48,8 @@ public class OneTimePadView : PadViewBase {
         overlay = new Gtk.Overlay () {
             child = stack
         };
+        // solid under Stained Glass, where the header above it is see-through
+        overlay.add_css_class ("pst-page");
         overlay.add_overlay (copied_toast);
 
         deleted_toast = new Granite.Toast (_("Passcode deleted"));
