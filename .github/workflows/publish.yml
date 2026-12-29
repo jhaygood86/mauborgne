@@ -10,6 +10,10 @@ name: Publish
 # set to deploy from GitHub Actions (Settings, Pages, Source). The repository index lives on Pages, so
 # every deployment has to carry it: a push that only touches the website redeploys with the index
 # reconciled against the registry, without building the app again.
+#
+# Pages can report a deployment as successful and go on serving the previous one. It happened to a
+# release tag on a commit that had already been deployed from main, so the last step checks that the
+# live site is the one this run uploaded.
 on:
   push:
     branches: [main]
@@ -128,6 +132,8 @@ jobs:
           done
 
           rsync -a --exclude='_*' --exclude='*.md' "$src"/ _site/
+          # names this deployment, so the check below can tell it from the one before
+          echo "$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" > _site/deployment.txt
           ls -R _site | head -50
 
       - uses: actions/upload-pages-artifact@v5
@@ -136,3 +142,25 @@ jobs:
 
       - id: deploy
         uses: actions/deploy-pages@v5
+
+      - name: Check that the live site is this deployment
+        env:
+          SITE: ${{ steps.deploy.outputs.page_url }}
+          RUN: ${{ github.run_id }}
+        run: |
+          want="$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT"
+
+          # the CDN keeps a file for up to ten minutes; the query string asks for a fresh one
+          for try in $(seq 1 40); do
+            got=$(curl -fsSL --max-time 20 "${SITE%/}/deployment.txt?$want.$try" || true)
+            if [ "$got" = "$want" ]; then
+              echo "The live site is this deployment ($want)"
+              exit 0
+            fi
+            sleep 15
+          done
+
+          echo "::error::Pages reported success but still serves deployment '$got', not '$want'." \
+            "Nothing from this run is live. Push a commit to main (an empty one will do), wait for" \
+            "its run to finish, then re-run all jobs of this one: gh run rerun $RUN"
+          exit 1
