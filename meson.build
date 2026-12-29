@@ -99,6 +99,7 @@ if get_option('platform') == 'oculus'
     view_dir = 'src/Oculus'
     platform_sources = files(
         'src/Oculus/DesktopTheme.vala',
+        'src/Oculus/ItemDialogs.vala',
         'src/Oculus/Dialog.vala',
         'src/Oculus/OculusLicense.vala',
         'src/Oculus/OculusRegistrationDialog.vala',
@@ -173,6 +174,10 @@ mauborgne_sources = platform_sources + files(
     'src/Widgets/CloudTypes.vala',
     'src/Widgets/CreatePasswordDialog.vala',
     'src/Widgets/IssuerAvatar.vala',
+    'src/Widgets/ConfirmIdentity.vala',
+    'src/Widgets/ItemDetail.vala',
+    'src/Widgets/ItemList.vala',
+    'src/Widgets/ItemsController.vala',
     'src/Widgets/AppCloudGate.vala',
     'src/Widgets/Issuers.vala',
     'src/Widgets/PadViewBase.vala',

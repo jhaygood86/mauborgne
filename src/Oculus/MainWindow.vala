@@ -50,6 +50,13 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
     private Settings settings;
     private Marble.SourceList source_list;
     private Gtk.Box sidebar;
+    private Gtk.Stack lists;
+    private Gtk.Stack switcher_pages;
+    private Gtk.SearchEntry search_entry;
+    private Gtk.MenuButton add_button;
+    private Gtk.Button edit_item_button;
+    private Gtk.Button delete_item_button;
+    public ItemsController items { get; private set; }
     private Mauborgne.PendingDelete pending = new Mauborgne.PendingDelete ();
 
     private ulong theme_id = 0;
@@ -116,12 +123,8 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
         add_menu.append (_("Import From Aegis Vault…"), "win.add-aegis");
         add_menu.append (_("Add Passcode From Setup Key…"), "win.add-setup-key");
 
-        var add_content = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-        add_content.append (new Gtk.Image.from_icon_name ("list-add-symbolic"));
-        add_content.append (new Gtk.Label (_("Add Passcode…")));
-
-        var add_button = new Gtk.MenuButton () {
-            child = add_content,
+        add_button = new Gtk.MenuButton () {
+            child = add_label (_("Add Passcode…")),
             menu_model = add_menu,
             direction = Gtk.ArrowType.UP
         };
@@ -161,7 +164,14 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
 
         sidebar = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
         sidebar.append (sidebar_header);
-        sidebar.append (source_list);
+        items = new ItemsController (this, EncryptedItemStore.get_default (), new OculusItemDialogs (),
+                                     new AppServicesTrust ());
+        lists = new Gtk.Stack () {
+            vexpand = true
+        };
+        lists.add_named (source_list, "passcodes");
+        lists.add_named (items.list, "items");
+        sidebar.append (lists);
         sidebar.append (sync_label);
         sidebar.append (action_bar);
         sidebar.add_css_class ("pst-sidebar");
@@ -193,6 +203,8 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
                 bind_pads_to_source_list ();
             });
         });
+
+        add_views ();
 
         var paned = new Gtk.Paned (Gtk.Orientation.HORIZONTAL) {
             start_child = sidebar,
@@ -230,6 +242,7 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
             // closing is the end of the chance to undo
             pending.commit.begin ();
             // the theme outlives the window
+            items.close ();
             DesktopTheme.get_default ().disconnect (theme_id);
             theme_id = 0;
 
@@ -254,7 +267,145 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
         }
     }
 
+    private static Gtk.Widget add_label (string text) {
+        var content = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        content.append (new Gtk.Image.from_icon_name ("list-add-symbolic"));
+        content.append (new Gtk.Label (text));
+
+        return content;
+    }
+
+    /* The switcher in the header bar, the search, and what each view can do */
+    private void add_views () {
+        // the switcher only needs names to switch between: the content is the window's to show
+        switcher_pages = new Gtk.Stack ();
+        switcher_pages.add_titled (new Gtk.Box (Gtk.Orientation.VERTICAL, 0), ItemsController.PASSCODES, _("Passcodes"));
+        switcher_pages.add_titled (new Gtk.Box (Gtk.Orientation.VERTICAL, 0), ItemsController.PASSKEYS, _("Passkeys"));
+        switcher_pages.add_titled (new Gtk.Box (Gtk.Orientation.VERTICAL, 0), ItemsController.PASSWORDS, _("Passwords"));
+        var switcher = new Gtk.StackSwitcher () {
+            stack = switcher_pages
+        };
+
+        search_entry = new Gtk.SearchEntry () {
+            placeholder_text = _("Search Accounts"),
+            width_chars = 14,
+            max_width_chars = 14,
+            valign = Gtk.Align.CENTER
+        };
+        search_entry.search_changed.connect (() => search (search_entry.text));
+        search_entry.stop_search.connect (() => search_entry.text = "");
+
+        edit_item_button = new Gtk.Button.from_icon_name ("document-edit") {
+            tooltip_text = _("Edit Password")
+        };
+        edit_item_button.clicked.connect (() => {
+            if (items.password != null) {
+                items.edit.begin (items.password);
+            }
+        });
+        delete_item_button = new Gtk.Button.from_icon_name ("edit-delete") {
+            tooltip_text = _("Delete")
+        };
+        delete_item_button.clicked.connect (() => {
+            if (items.detail.entry != null) {
+                items.remove.begin (items.detail.entry);
+            }
+        });
+
+        onetimepad_view.add_views (switcher, items.detail, {},
+                                   { search_entry, delete_item_button, edit_item_button });
+        items.detail.copied.connect ((what) => onetimepad_view.notify_user (what));
+        items.detail.notify["entry"].connect (update_views);
+        items.view_wanted.connect ((view) => switcher_pages.visible_child_name = view);
+        items.passcode_chosen.connect (select_pad);
+        switcher_pages.notify["visible-child-name"].connect (update_views);
+        update_views ();
+    }
+
+    /** Goes to "passcodes", "passkeys" or "passwords". */
+    public void show_view (string view) {
+        switcher_pages.visible_child_name = view;
+    }
+
+    /** As typed into the search entry, without its delay. */
+    public void search (string text) {
+        var pads = new Gee.ArrayList<OneTimePad> ();
+
+        foreach (var pad in otp_library.get_set ()) {
+            if (pad != pending.pad) {
+                pads.add (pad);
+            }
+        }
+
+        items.search (text, pads);
+        update_views ();
+    }
+
+    private void update_views () {
+        var view = switcher_pages.visible_child_name;
+        var passcodes = view == ItemsController.PASSCODES;
+
+        items.show_view (view);
+        lists.visible_child_name = passcodes && items.query == "" ? "passcodes" : "items";
+        onetimepad_view.show_passcodes (passcodes);
+        edit_item_button.visible = view == ItemsController.PASSWORDS;
+        edit_item_button.sensitive = items.password != null;
+        delete_item_button.visible = !passcodes;
+        delete_item_button.sensitive = items.detail.entry != null;
+
+        add_button.visible = view != ItemsController.PASSKEYS;
+        var menu = new Menu ();
+
+        if (passcodes) {
+            menu.append (_("Add Passcode From QR Code Image…"), "win.add-qr-file");
+            menu.append (_("Import From Aegis Vault…"), "win.add-aegis");
+            menu.append (_("Add Passcode From Setup Key…"), "win.add-setup-key");
+        } else {
+            menu.append (_("Add Password…"), "win.add-password");
+            menu.append (_("Import Passwords From CSV…"), "win.import-passwords");
+        }
+
+        add_button.child = add_label (passcodes ? _("Add Passcode…") : _("Add Password…"));
+        add_button.menu_model = menu;
+    }
+
+    private void select_pad (OneTimePad pad) {
+        show_pad (pad);
+
+        // the row in the list, for when the search is over
+        select_in (source_list.root, pad);
+    }
+
+    private void select_in (Marble.SourceList.ExpandableItem parent, OneTimePad pad) {
+        foreach (var item in parent.children) {
+            var row = item as PadItem;
+
+            if (row != null && row.pad == pad) {
+                source_list.selected = row;
+                return;
+            }
+
+            var group = item as Marble.SourceList.ExpandableItem;
+
+            if (group != null) {
+                select_in (group, pad);
+            }
+        }
+    }
+
     private void add_actions () {
+        var add_password = new SimpleAction ("add-password", null);
+        add_password.activate.connect (() => items.add.begin ());
+        add_action (add_password);
+
+        var import_passwords = new SimpleAction ("import-passwords", null);
+        import_passwords.activate.connect (() => items.import_file.begin ());
+        add_action (import_passwords);
+
+        var find = new SimpleAction ("search", null);
+        find.activate.connect (() => search_entry.grab_focus ());
+        add_action (find);
+
         var qr = new SimpleAction ("add-qr-file", null);
         qr.activate.connect (() => Mauborgne.PadImport.choose_qr_code_file.begin (this));
         add_action (qr);
@@ -294,6 +445,7 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
 
         if (app != null) {
             app.set_accels_for_action ("win.copy-code", { "<Control>c" });
+            app.set_accels_for_action ("win.search", { "<Control>f" });
             app.set_accels_for_action ("win.edit-passcode", { "F2" });
             app.set_accels_for_action ("win.toggle-sidebar", { "F9" });
         }

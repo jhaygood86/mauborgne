@@ -25,3 +25,7 @@ window:not(.oculus-brand) headerbar {
 .pst-code-expiring {
     color: #FF9C66;
 }
+
+list.boxed-list {
+    background-color: #19261D;
+}

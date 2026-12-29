@@ -40,3 +40,6 @@ src/Widgets/ConnectedAppsContent.vala
 src/Generic/ApprovalDialog.vala
 src/Oculus/ApprovalDialog.vala
 src/Oculus/OculusRegistrationDialog.vala
+src/Widgets/ItemDetail.vala
+src/Widgets/ItemsController.vala
+src/Oculus/ItemDialogs.vala

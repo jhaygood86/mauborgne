@@ -90,6 +90,48 @@ namespace Screenshot {
     }
 #endif
 
+    /** MAUBORGNE_SHOT_VIEW pictures "passwords", "passkeys" or a "search", with made-up logins and passkeys. */
+    private void show_items (Mauborgne.MainWindow window, string? view) {
+        if (view == null) {
+            return;
+        }
+
+        try {
+            var store = new CredentialStore (EncryptedItemStore.get_default ());
+            store.save_password ("github.com", "ada@example.com", "made-up password");
+            store.save_password ("amazon.com", "ada-admin", "made-up password");
+            store.save_password ("dropbox.com", "ada@example.com", "made-up password");
+            store.save_password ("gitlab.com", "ada", "made-up password");
+
+            foreach (var site in new string[] { "github.com", "google.com" }) {
+                var request = """{"rp":{"id":"%s","name":"Site"},"challenge":"Y2hhbGxlbmdl",
+                    "user":{"id":"aGFuZGxl","name":"ada@example.com","displayName":"Ada Lovelace"},
+                    "pubKeyCredParams":[{"type":"public-key","alg":-7}]}""".printf (site);
+                var creation = new Passkeys.Creation ("https://" + site, request);
+                store.add_passkey (Passkeys.create (creation, null, true).credential, site);
+            }
+
+            window.items.reload ();
+
+            if (view == "search") {
+                window.search ("git");
+                return;
+            }
+
+            window.show_view (view);
+
+            if (view == "passkeys") {
+                window.items.list.chosen (store.passkeys ()[0]);
+            } else {
+                window.items.list.chosen (store.lookup ("github.com")[0]);
+            }
+
+            window.items.reload ();
+        } catch (Error e) {
+            error ("%s", e.message);
+        }
+    }
+
     private void save (Gtk.Window window, string path) {
         var paintable = new Gtk.WidgetPaintable (window);
         var snapshot = new Gtk.Snapshot ();
@@ -230,6 +272,7 @@ namespace Screenshot {
                 }
 #endif
                 select_pad (window, "GitHub");
+                show_items ((Mauborgne.MainWindow) window, Environment.get_variable ("MAUBORGNE_SHOT_VIEW"));
 
                 return Source.REMOVE;
             });

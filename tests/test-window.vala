@@ -18,6 +18,9 @@ namespace WindowTests {
         Test.add_func ("/ui/window_approvals", test_approvals);
         Test.add_func ("/ui/window_connected_apps", test_connected_apps);
         Test.add_func ("/ui/window_setup_key", test_setup_key);
+#if OCULUS
+        Test.add_func ("/ui/window_items", test_items_views);
+#endif
         Test.add_func ("/ui/window_undo_delete", test_undo_delete);
         Test.add_func ("/ui/window_dark_style", test_dark_style);
     }
@@ -197,6 +200,123 @@ namespace WindowTests {
         remove_pad (totp);
         remove_pad (hotp);
     }
+
+#if OCULUS
+    /** Answers the Add and Edit dialog without showing it. */
+    private class Scripted : Object, Mauborgne.ItemDialogs {
+        public Mauborgne.PasswordFields? fields = null;
+        public bool delete_confirmed = false;
+        public string messages = "";
+
+        public async Mauborgne.PasswordFields? edit_password (Gtk.Window parent, Mauborgne.PasswordFields? current) {
+            return fields;
+        }
+
+        public async bool confirm_delete (Gtk.Window parent, string heading, string body) {
+            return delete_confirmed;
+        }
+
+        public void message (Gtk.Window parent, string heading, string body) {
+            messages += body;
+        }
+    }
+
+    private class Confirms : Object, Trust {
+        public bool can_remember {
+            get { return true; }
+        }
+
+        public async Caller identify (DBusConnection session, string sender) throws Error {
+            return new Caller ("", "");
+        }
+
+        public async bool verify () throws Error {
+            return true;
+        }
+    }
+
+    private Gtk.Button? button_labelled (Gtk.Widget root, string label) {
+        var all = new Gee.ArrayList<Gtk.Widget> ();
+        walk (root, all);
+
+        foreach (var widget in all) {
+            var button = widget as Gtk.Button;
+
+            if (button != null && (button.label == label || button.tooltip_text == label)) {
+                return button;
+            }
+        }
+
+        return null;
+    }
+
+    private void test_items_views () {
+        if (!ready ()) {
+            return;
+        }
+
+        var items = new MemoryItemStore ();
+        var scripted = new Scripted ();
+        var window = new Gtk.Window ();
+        var controller = new Mauborgne.ItemsController (window, items, scripted, new Confirms ());
+        window.child = controller.detail;
+        window.present ();
+
+        try {
+            controller.show_view (Mauborgne.ItemsController.PASSWORDS);
+            assert_nonnull (button_labelled (controller.detail, "Import Passwords From CSV…"));
+
+            scripted.fields = (Mauborgne.PasswordFields) Object.new (
+                typeof (Mauborgne.PasswordFields), site: "site.example", username: "sam", password: "first");
+            controller.add.begin ();
+            spin ();
+            assert_cmpstr (controller.password.username, CompareOperator.EQ, "sam");
+
+            // the same again is refused, not overwritten
+            controller.add.begin ();
+            spin ();
+            assert_true (scripted.messages.contains ("already a password"));
+
+            button_labelled (controller.detail, "Show Password").clicked ();
+            button_labelled (controller.detail, "Copy Password").clicked ();
+            button_labelled (controller.detail, "Copy User Name").clicked ();
+            spin ();
+
+            scripted.fields.password = "second";
+            controller.edit.begin (controller.password);
+            spin ();
+            assert_cmpstr (controller.password.password, CompareOperator.EQ, "second");
+
+            controller.search ("sam", new Gee.ArrayList<OneTimePad> ());
+            assert_cmpstr (controller.query, CompareOperator.EQ, "sam");
+            controller.search ("", new Gee.ArrayList<OneTimePad> ());
+
+            controller.remove.begin (controller.password);
+            spin ();
+            assert_cmpint (items.load ().items.size, CompareOperator.EQ, 1);
+            scripted.delete_confirmed = true;
+            controller.remove.begin (controller.password);
+            spin ();
+            assert_cmpint (items.load ().items.size, CompareOperator.EQ, 0);
+            assert_null (controller.password);
+
+            controller.show_view (Mauborgne.ItemsController.PASSKEYS);
+
+            var csv = File.new_for_path (Path.build_filename (Environment.get_tmp_dir (), "passwords.csv"));
+            csv.replace_contents ("url,username,password\nhttps://site.example,sam,pw\n".data, null, false,
+                                  FileCreateFlags.NONE, null);
+            controller.import_from (csv);
+            assert_true (scripted.messages.contains ("1 password added."));
+            csv.delete ();
+        } catch (Error e) {
+            Test.message ("%s", e.message);
+            Test.fail ();
+        }
+
+        controller.close ();
+        window.destroy ();
+    }
+#endif
 
     private void test_application () {
         if (!ready ()) {

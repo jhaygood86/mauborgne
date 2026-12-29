@@ -6,6 +6,9 @@ public class OneTimePadView : PadViewBase {
     private Gtk.Overlay overlay;
     private Granite.Toast copied_toast;
     private Granite.Toast deleted_toast;
+    private Gtk.Stack views;
+    private Granite.Toast notice_toast;
+    private Gtk.Widget[] passcode_tools = {};
 
     construct {
         header_issuer = new Gtk.Label (null) {
@@ -45,8 +48,12 @@ public class OneTimePadView : PadViewBase {
 
         copied_toast = new Granite.Toast (_("Code copied"));
 
+        // the passcodes, or what the window puts beside them
+        views = new Gtk.Stack ();
+        views.add_named (stack, "passcodes");
+
         overlay = new Gtk.Overlay () {
-            child = stack
+            child = views
         };
         // solid under Stained Glass, where the header above it is see-through
         overlay.add_css_class ("pst-page");
@@ -56,6 +63,9 @@ public class OneTimePadView : PadViewBase {
         deleted_toast.set_default_action (_("Undo"));
         deleted_toast.default_action.connect (() => undo_delete_requested ());
         overlay.add_overlay (deleted_toast);
+
+        notice_toast = new Granite.Toast ("");
+        overlay.add_overlay (notice_toast);
 
         append (header);
         append (overlay);
@@ -83,6 +93,8 @@ public class OneTimePadView : PadViewBase {
         bind_property ("has-pad", delete_button, "sensitive", BindingFlags.SYNC_CREATE);
         bind_property ("has-pad", edit_button, "sensitive", BindingFlags.SYNC_CREATE);
 
+        passcode_tools = { copy_button, export_button, delete_button, edit_button };
+
         var actions = new SimpleActionGroup ();
         var qr = new SimpleAction ("qr", null);
         qr.activate.connect (() => new ExportWindow (pad).present (this));
@@ -97,6 +109,33 @@ public class OneTimePadView : PadViewBase {
 
         bind_property ("has-pad", qr, "enabled", BindingFlags.SYNC_CREATE);
         bind_property ("has-pad", aegis, "enabled", BindingFlags.SYNC_CREATE);
+    }
+
+    /** Puts the view switcher where the issuer's name was; the other views' content goes beside the passcodes'. */
+    internal void add_views (Gtk.Widget switcher, Gtk.Widget items, Gtk.Widget[] start, Gtk.Widget[] end) {
+        header.title_widget = switcher;
+        views.add_named (items, "items");
+
+        foreach (var widget in start) {
+            header.pack_start (widget);
+        }
+
+        foreach (var widget in end) {
+            header.pack_end (widget);
+        }
+    }
+
+    internal void show_passcodes (bool passcodes) {
+        views.visible_child_name = passcodes ? "passcodes" : "items";
+
+        foreach (var tool in passcode_tools) {
+            tool.visible = passcodes;
+        }
+    }
+
+    internal void notify_user (string message) {
+        notice_toast.title = message;
+        notice_toast.send_notification ();
     }
 
     private static string end_buttons () {

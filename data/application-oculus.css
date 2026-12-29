@@ -68,3 +68,30 @@ paned.horizontal > separator {
     box-shadow: none;
     border: none;
 }
+
+/* Circular avatars, as the passcodes' icons: light enough for dark letters */
+.pst-avatar {
+    min-width: 24px;
+    min-height: 24px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.pst-sidebar .pst-avatar,
+.pst-avatar {
+    color: #17301D;
+}
+
+.pst-avatar-0 { background-color: #8CC794; }
+.pst-avatar-1 { background-color: #FFAD7D; }
+.pst-avatar-2 { background-color: #DCF0DD; }
+.pst-avatar-3 { background-color: #5A9F63; }
+.pst-avatar-4 { background-color: #FF9C66; }
+.pst-avatar-5 { background-color: #C9D3B5; }
+.pst-avatar-6 { background-color: #FFD3B8; }
+.pst-avatar-7 { background-color: #A8D5AE; }
+
+.pst-sidebar .pst-items {
+    background: transparent;
+}
