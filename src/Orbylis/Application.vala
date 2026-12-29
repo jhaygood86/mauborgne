@@ -26,15 +26,15 @@ public class MauborgneApp : Gtk.Application {
         var display = Gdk.Display.get_default ();
         var theme = Mauborgne.DesktopTheme.get_default ().name;
         var dark = Gtk.Settings.get_default ().gtk_interface_color_scheme == Gtk.InterfaceColorScheme.DARK;
-        var colours = theme == Mauborgne.DesktopTheme.TOKYO ? "oculus-tokyo" : "oculus-watson";
-        string[] sheets = { "oculus", colours };
+        var colours = theme == Mauborgne.DesktopTheme.TOKYO ? "orbylis-tokyo" : "orbylis-watson";
+        string[] sheets = { "orbylis", colours };
 
         if (dark) {
             sheets += colours + "-dark";
         }
 
         if (theme == Mauborgne.DesktopTheme.STAINED_GLASS) {
-            sheets += "oculus-glass";
+            sheets += "orbylis-glass";
         }
 
         foreach (var provider in brand_styles) {
@@ -96,7 +96,7 @@ public class MauborgneApp : Gtk.Application {
         }
     }
 
-    // The elementary stylesheet of the desktop's theme whose accent is nearest to the person's, as Oculus Mail picks it
+    // The elementary stylesheet of the desktop's theme whose accent is nearest to the person's, as Orbylis Mail picks it
     internal static string stylesheet_for (Gdk.RGBA? accent, string theme = Mauborgne.DesktopTheme.WATSON) {
         const string[] NAMES = { "blueberry", "strawberry", "orange", "banana", "lime", "mint",
                                  "grape", "bubblegum", "cocoa", "slate", "latte" };

@@ -36,8 +36,8 @@ public class CloudBackupFlow : Object {
         Object (parent: parent, library: library, settings: settings, licenses: licenses, cloud: cloud, sync: sync, items: items);
     }
 
-#if OCULUS
-    public OculusAccounts accounts { get; set; default = new OnlineAccounts (); }
+#if ORBYLIS
+    public OrbylisAccounts accounts { get; set; default = new OnlineAccounts (); }
 
     /** Whether the account was already used for this request, so that a license that stays refused is not asked for forever. */
     private bool tried_account = false;
@@ -105,7 +105,7 @@ public class CloudBackupFlow : Object {
         if (!(yield Vault.get_default ().unlock ())) {
             return null;
         }
-#if OCULUS
+#if ORBYLIS
         tried_account = false;
 #endif
 
@@ -466,14 +466,14 @@ public class CloudBackupFlow : Object {
         yield;
     }
 
-#if OCULUS
+#if ORBYLIS
     /**
-     * Gets a license through the Oculus Desktop account, falling back to the Portal's own sign-in when the account cannot
+     * Gets a license through the Orbylis Desktop account, falling back to the Portal's own sign-in when the account cannot
      * be used. True if a license was obtained.
      */
     internal async bool sign_in () {
         var cancellable = new Cancellable ();
-        var exchange = new OculusSignIn (accounts, licenses, new WebViewRegistration (parent));
+        var exchange = new OrbylisSignIn (accounts, licenses, new WebViewRegistration (parent));
         Error? failure = null;
 
         var wait = show_wait (cancellable);
@@ -503,7 +503,7 @@ public class CloudBackupFlow : Object {
             return false;
         }
 
-        if (failure is OculusSignInError.NO_ACCOUNT) {
+        if (failure is OrbylisSignInError.NO_ACCOUNT) {
             if (!(yield Mauborgne.CloudUi.prompt_add_account (parent))) {
                 return false;
             }
@@ -513,7 +513,7 @@ public class CloudBackupFlow : Object {
             } catch (Error e) {
                 warning ("Could not open Online Accounts: %s", e.message);
                 yield Mauborgne.CloudUi.show_message (parent, _("Online Accounts"),
-                    _("Open System Settings, choose Online Accounts and add an Oculus Desktop account."));
+                    _("Open System Settings, choose Online Accounts and add an Orbylis Desktop account."));
             }
 
             if (!(yield wait_for_account ())) {
@@ -524,21 +524,21 @@ public class CloudBackupFlow : Object {
             return yield sign_in ();
         }
 
-        if (failure is OculusSignInError.USE_PORTAL) {
+        if (failure is OrbylisSignInError.USE_PORTAL) {
             debug ("Signing in on the Portal instead: %s", failure.message);
             return yield portal_sign_in ();
         }
 
-        warning ("Sign-in with the Oculus account failed: %s", failure.message);
+        warning ("Sign-in with the Orbylis account failed: %s", failure.message);
 
-        if (failure is OculusSignInError.TRY_LATER) {
+        if (failure is OrbylisSignInError.TRY_LATER) {
             yield Mauborgne.CloudUi.show_message (parent, _("Can’t Sign In Right Now"), _("Please try again later."));
         } else if (exchange.needs_license) {
             if (yield Mauborgne.CloudUi.prompt_no_subscription (parent, refusal_text (failure.message))) {
                 yield open_signup ();
                 return yield sign_in ();
             }
-        } else if (failure is OculusSignInError.REFUSED) {
+        } else if (failure is OrbylisSignInError.REFUSED) {
             yield Mauborgne.CloudUi.show_message (parent, _("No Cloud Backup License"), refusal_text (failure.message));
         } else {
             yield Mauborgne.CloudUi.show_message (parent, _("Sign-In Failed"), _("We couldn’t complete sign-in. Please try again."));
@@ -551,7 +551,7 @@ public class CloudBackupFlow : Object {
     private async bool wait_for_account () {
         var cancellable = new Cancellable ();
         var wait = new Mauborgne.CloudUi.WaitDialog (_("Cloud Backup"),
-            _("Add your Oculus Desktop account in Online Accounts. Setup carries on by itself once it is there."));
+            _("Add your Orbylis Desktop account in Online Accounts. Setup carries on by itself once it is there."));
         wait.cancelled.connect (() => cancellable.cancel ());
         wait.present (parent);
         var added = false;
@@ -572,7 +572,7 @@ public class CloudBackupFlow : Object {
 
     private Mauborgne.CloudUi.WaitDialog show_wait (Cancellable cancellable) {
         var wait = new Mauborgne.CloudUi.WaitDialog (_("Cloud Backup"),
-            _("Signing in with your Oculus Desktop account. If a window asks you to allow Mauborgne, answer it there."));
+            _("Signing in with your Orbylis Desktop account. If a window asks you to allow Mauborgne, answer it there."));
         wait.cancelled.connect (() => cancellable.cancel ());
         wait.present (parent);
 
@@ -705,8 +705,8 @@ public class CloudBackupFlow : Object {
 
     private async void report (Error e) {
         if (Mauborgne.CloudBackupErrors.should_offer_signup (e)) {
-#if OCULUS
-            // no question first: the Oculus Desktop account on this computer is the sign-in
+#if ORBYLIS
+            // no question first: the Orbylis Desktop account on this computer is the sign-in
             if (!tried_account) {
                 tried_account = true;
                 signed_in = yield sign_in ();

@@ -1,5 +1,5 @@
 /** The Portal's registration page in the app's own web view. */
-public class WebViewRegistration : Object, OculusRegistration {
+public class WebViewRegistration : Object, OrbylisRegistration {
 
     private Gtk.Window parent;
 

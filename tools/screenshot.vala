@@ -32,7 +32,7 @@ namespace Screenshot {
     }
 
     /** Selects the sample pad to show, so its code is on screen. */
-#if OCULUS
+#if ORBYLIS
     private bool select_pad (Gtk.Widget widget, string issuer) {
         if (widget is Marble.SourceList) {
             var list = (Marble.SourceList) widget;
@@ -234,7 +234,7 @@ namespace Screenshot {
         app.startup.connect_after (() => {
             // there are no desktop settings off screen: set what each desktop would, before the window is built
             var settings = Gtk.Settings.get_default ();
-#if OCULUS
+#if ORBYLIS
             settings.gtk_icon_theme_name = "elementary";
             settings.gtk_font_name = "Inter 9";
             settings.gtk_decoration_layout = "close:maximize";
@@ -255,7 +255,7 @@ namespace Screenshot {
                 // MAUBORGNE_SHOT_DARK pictures the dark style; set once the window is up, after the desktop's
                 // (absent) preference has been read
                 if (Environment.get_variable ("MAUBORGNE_SHOT_DARK") != null) {
-#if OCULUS
+#if ORBYLIS
                     // through Granite, which would take back a scheme set on GTK alone
                     Granite.StyleManager.get_default ().color_scheme = Gtk.InterfaceColorScheme.DARK;
 #else
@@ -263,7 +263,7 @@ namespace Screenshot {
 #endif
                 }
 
-#if OCULUS
+#if ORBYLIS
                 // MAUBORGNE_SHOT_THEME pictures a desktop theme, as if the portal had said so
                 var theme = Environment.get_variable ("MAUBORGNE_SHOT_THEME");
 
@@ -308,7 +308,7 @@ namespace Screenshot {
             Timeout.add (SETTLE_MS, () => {
                 var shown = window;
 
-#if OCULUS
+#if ORBYLIS
                 // a Granite dialog is a window of its own
                 foreach (var other in app.get_windows ()) {
                     if (prompt && other != window) {

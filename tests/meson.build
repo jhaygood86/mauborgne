@@ -12,8 +12,8 @@ compiled_schema = custom_target(
     build_by_default: true
 )
 
-# only the Oculus edition signs in through the Oculus account
-platform_tests = get_option('platform') == 'oculus' ? files('test-oculus-account.vala') : []
+# only the Orbylis edition signs in through the Orbylis account
+platform_tests = get_option('platform') == 'orbylis' ? files('test-orbylis-account.vala') : []
 
 test_exe = executable(
     'test-mauborgne',

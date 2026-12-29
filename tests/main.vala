@@ -54,8 +54,8 @@ int main (string[] args) {
     WindowTests.register ();
     CredentialTests.register ();
     CredentialBusTests.register ();
-#if OCULUS
-    OculusAccountTests.register ();
+#if ORBYLIS
+    OrbylisAccountTests.register ();
 #endif
 
     var result = Test.run ();

@@ -1,5 +1,5 @@
-/* The Oculus edition's license through the Oculus Desktop account, against a mock Online Accounts and a mock Portal. */
-namespace OculusAccountTests {
+/* The Orbylis edition's license through the Orbylis Desktop account, against a mock Online Accounts and a mock Portal. */
+namespace OrbylisAccountTests {
 
     private const string SIGNUP_TOKEN = "CiNvjP-rrA36PRLwEgIhp5LnMARROZGc0cYBVWlLB3g";
 
@@ -12,7 +12,7 @@ namespace OculusAccountTests {
 
     [DBus (name = "org.freedesktop.DBus.ObjectManager")]
     private class MockManager : Object {
-        internal string provider = "oculus";
+        internal string provider = "orbylis";
 
         public HashTable<ObjectPath, HashTable<string, HashTable<string, Variant>>> get_managed_objects () throws DBusError, IOError {
             var objects = new HashTable<ObjectPath, HashTable<string, HashTable<string, Variant>>> (str_hash, str_equal);
@@ -92,7 +92,7 @@ namespace OculusAccountTests {
 
     // ---- fakes ---------------------------------------------------------------------------
 
-    private class FakeAccounts : Object, OculusAccounts {
+    private class FakeAccounts : Object, OrbylisAccounts {
         public int issued = 0;
         public Error? failure = null;
         public bool hold = false;
@@ -150,7 +150,7 @@ namespace OculusAccountTests {
         }
     }
 
-    private class FakeRegistration : Object, OculusRegistration {
+    private class FakeRegistration : Object, OrbylisRegistration {
         public bool complete = true;
         public string? url = null;
         public string? bearer = null;
@@ -209,7 +209,7 @@ namespace OculusAccountTests {
             server.add_handler (null, (srv, message, path, query) => {
                 var authorization = message.get_request_headers ().get_one ("Authorization");
 
-                if (path == "/api/oculus/license") {
+                if (path == "/api/orbylis/license") {
                     var body = message.get_request_body ();
                     var text = new StringBuilder.sized ((size_t) body.length);
                     text.append_len ((string) body.data, (ssize_t) body.length);
@@ -227,7 +227,7 @@ namespace OculusAccountTests {
                 } else if (path == "/register") {
                     page_requested = true;
                     page_authorization = authorization;
-                    var script = page_completes ? "<script>window.location = '/oculus/register/complete';</script>" : "";
+                    var script = page_completes ? "<script>window.location = '/orbylis/register/complete';</script>" : "";
                     message.set_status (200, null);
                     message.set_response ("text/html", Soup.MemoryUse.COPY, ("<html><body>Register" + script + "</body></html>").data);
                 } else {
@@ -284,7 +284,7 @@ namespace OculusAccountTests {
 
         /* Runs the sign-in; returns what it threw */
         public Error? run (Cancellable? cancellable = null) {
-            var sign_in = new OculusSignIn (accounts, licenses, registration);
+            var sign_in = new OrbylisSignIn (accounts, licenses, registration);
             var waiter = new TestSupport.Waiter ();
             Error? failure = null;
 
@@ -304,14 +304,14 @@ namespace OculusAccountTests {
     }
 
     public void register () {
-        Test.add_func ("/cloud/oculus_licensed", test_licensed);
-        Test.add_func ("/cloud/oculus_registration", test_registration);
-        Test.add_func ("/cloud/oculus_registration_unfinished", test_registration_unfinished);
-        Test.add_func ("/cloud/oculus_invalid_token", test_invalid_token);
-        Test.add_func ("/cloud/oculus_failures", test_failures);
-        Test.add_func ("/cloud/oculus_online_accounts", test_online_accounts);
-        Test.add_func ("/ui/oculus_register_page", test_register_page);
-        Test.add_func ("/ui/oculus_flow", test_flow);
+        Test.add_func ("/cloud/orbylis_licensed", test_licensed);
+        Test.add_func ("/cloud/orbylis_registration", test_registration);
+        Test.add_func ("/cloud/orbylis_registration_unfinished", test_registration_unfinished);
+        Test.add_func ("/cloud/orbylis_invalid_token", test_invalid_token);
+        Test.add_func ("/cloud/orbylis_failures", test_failures);
+        Test.add_func ("/cloud/orbylis_online_accounts", test_online_accounts);
+        Test.add_func ("/ui/orbylis_register_page", test_register_page);
+        Test.add_func ("/ui/orbylis_flow", test_flow);
     }
 
     // ---- the exchange --------------------------------------------------------------------
@@ -344,7 +344,7 @@ namespace OculusAccountTests {
             // each use has a token of its own
             assert_cmpstr (exchange.registration.bearer, CompareOperator.EQ, "token-2");
             assert_cmpstr (exchange.portal.authorizations[1], CompareOperator.EQ, "Bearer token-3");
-            assert_cmpstr (exchange.registration.completed_url, CompareOperator.EQ, exchange.portal.url + "oculus/register/complete");
+            assert_cmpstr (exchange.registration.completed_url, CompareOperator.EQ, exchange.portal.url + "orbylis/register/complete");
             assert_nonnull (exchange.store.license);
             exchange.portal.stop ();
         }
@@ -374,7 +374,7 @@ namespace OculusAccountTests {
         refused.portal.answer (403, "{\"status\":\"license_required\",\"reason\":\"Seats are full\",\"registerUrl\":\"%s\"}".printf (url));
 
         var failure = refused.run ();
-        assert_true (failure is OculusSignInError.REFUSED);
+        assert_true (failure is OrbylisSignInError.REFUSED);
         assert_cmpstr (failure.message, CompareOperator.EQ, "Seats are full");
         assert_cmpint (refused.portal.exchanges, CompareOperator.EQ, 2);
         refused.portal.stop ();
@@ -392,7 +392,7 @@ namespace OculusAccountTests {
         var twice = new Exchange ();
         twice.portal.answer (401, "{\"error\":\"invalid_token\"}");
 
-        assert_true (twice.run () is OculusSignInError.USE_PORTAL);
+        assert_true (twice.run () is OrbylisSignInError.USE_PORTAL);
         assert_cmpint (twice.portal.exchanges, CompareOperator.EQ, 2);
         twice.portal.stop ();
     }
@@ -402,7 +402,7 @@ namespace OculusAccountTests {
         exchange.portal.answer (status, body);
 
         var failure = exchange.run ();
-        assert_true (failure is OculusSignInError);
+        assert_true (failure is OrbylisSignInError);
         assert_cmpint (failure.code, CompareOperator.EQ, code);
         assert_cmpint (exchange.portal.exchanges, CompareOperator.EQ, 1);
         assert_null (exchange.store.license);
@@ -410,19 +410,19 @@ namespace OculusAccountTests {
     }
 
     private void test_failures () {
-        expect (400, "{\"error\":\"invalid_request\"}", OculusSignInError.FAILED);
-        expect (429, "", OculusSignInError.TRY_LATER);
-        expect (503, "not json", OculusSignInError.TRY_LATER);
-        expect (500, "[]", OculusSignInError.FAILED);
-        expect (200, "{\"status\":\"licensed\",\"licenseKey\":\"not a license\"}", OculusSignInError.FAILED);
-        expect (403, "{\"status\":\"license_required\",\"registerUrl\":\"file:///etc/passwd\"}", OculusSignInError.FAILED);
-        expect (403, "{\"status\":\"banned\",\"registerUrl\":\"https://example.invalid/\"}", OculusSignInError.FAILED);
+        expect (400, "{\"error\":\"invalid_request\"}", OrbylisSignInError.FAILED);
+        expect (429, "", OrbylisSignInError.TRY_LATER);
+        expect (503, "not json", OrbylisSignInError.TRY_LATER);
+        expect (500, "[]", OrbylisSignInError.FAILED);
+        expect (200, "{\"status\":\"licensed\",\"licenseKey\":\"not a license\"}", OrbylisSignInError.FAILED);
+        expect (403, "{\"status\":\"license_required\",\"registerUrl\":\"file:///etc/passwd\"}", OrbylisSignInError.FAILED);
+        expect (403, "{\"status\":\"banned\",\"registerUrl\":\"https://example.invalid/\"}", OrbylisSignInError.FAILED);
         // the token is not carried along a redirect
-        expect (307, "", OculusSignInError.FAILED);
+        expect (307, "", OrbylisSignInError.FAILED);
 
         var offline = new Exchange ();
         offline.portal.stop ();
-        assert_true (offline.run () is OculusSignInError.TRY_LATER);
+        assert_true (offline.run () is OrbylisSignInError.TRY_LATER);
 
         var cancelled = new Exchange ();
         cancelled.accounts.hold = true;
@@ -485,7 +485,7 @@ namespace OculusAccountTests {
 
         // no service at all
         assert_null (ask_bus (out failure));
-        assert_true (failure is OculusSignInError.USE_PORTAL);
+        assert_true (failure is OrbylisSignInError.USE_PORTAL);
 
         var mock = new MockAccountsService ();
 
@@ -494,12 +494,12 @@ namespace OculusAccountTests {
 
         mock.manager.provider = "owncloud";
         assert_null (ask_bus (out failure));
-        assert_true (failure is OculusSignInError.NO_ACCOUNT);
-        mock.manager.provider = "oculus";
+        assert_true (failure is OrbylisSignInError.NO_ACCOUNT);
+        mock.manager.provider = "orbylis";
 
         mock.oauth2.refuse = true;
         assert_null (ask_bus (out failure));
-        assert_true (failure is OculusSignInError.USE_PORTAL);
+        assert_true (failure is OrbylisSignInError.USE_PORTAL);
         mock.oauth2.refuse = false;
 
         mock.oauth2.hold = true;
@@ -517,7 +517,7 @@ namespace OculusAccountTests {
         mock.oauth2.hold = false;
         mock.manager.provider = "owncloud";
         Timeout.add (200, () => {
-            mock.manager.provider = "oculus";
+            mock.manager.provider = "orbylis";
             return Source.REMOVE;
         });
         assert_true (await_account (new Cancellable ()) == null);
@@ -530,7 +530,7 @@ namespace OculusAccountTests {
         });
         var gave_up = await_account (give_up);
         assert_true (gave_up is IOError.CANCELLED || gave_up is LicenseSignInError.CANCELLED);
-        mock.manager.provider = "oculus";
+        mock.manager.provider = "orbylis";
 
         // let the held call answer before the object goes away
         var waiter = new TestSupport.Waiter ();
@@ -571,7 +571,7 @@ namespace OculusAccountTests {
             var waiter = new TestSupport.Waiter ();
             var completed = false;
 
-            registration.show_page.begin (portal.url + "register", bearer, portal.url + "oculus/register/complete", (obj, res) => {
+            registration.show_page.begin (portal.url + "register", bearer, portal.url + "orbylis/register/complete", (obj, res) => {
                 completed = registration.show_page.end (res);
                 waiter.done ();
             });
@@ -589,7 +589,7 @@ namespace OculusAccountTests {
         var waiter = new TestSupport.Waiter ();
         var completed = true;
 
-        registration.show_page.begin (portal.url + "register", "page-token", portal.url + "oculus/register/complete", (obj, res) => {
+        registration.show_page.begin (portal.url + "register", "page-token", portal.url + "orbylis/register/complete", (obj, res) => {
             completed = registration.show_page.end (res);
             waiter.done ();
         });
@@ -714,7 +714,7 @@ namespace OculusAccountTests {
         flow.accounts = exchange.accounts;
 
         // Cloud Backup with no license and no account: straight to adding one, with no sign-in question first
-        exchange.accounts.failure = new OculusSignInError.NO_ACCOUNT ("none");
+        exchange.accounts.failure = new OrbylisSignInError.NO_ACCOUNT ("none");
         show (flow, "Online Accounts…", "Cancel");
         assert_cmpint (exchange.accounts.settings_opened, CompareOperator.EQ, 1);
         assert_cmpint (exchange.browser.opened, CompareOperator.EQ, 0);
@@ -759,11 +759,11 @@ namespace OculusAccountTests {
         Source.remove (close_signup);
 
         // the account cannot be used: the Portal's own sign-in, which the fake closes
-        exchange.accounts.failure = new OculusSignInError.USE_PORTAL ("refused");
+        exchange.accounts.failure = new OrbylisSignInError.USE_PORTAL ("refused");
         assert_false (sign_in (flow, {}));
         assert_cmpint (exchange.browser.opened, CompareOperator.EQ, 1);
 
-        exchange.accounts.failure = new OculusSignInError.NO_ACCOUNT ("none");
+        exchange.accounts.failure = new OrbylisSignInError.NO_ACCOUNT ("none");
         assert_false (sign_in (flow, { "Cancel" }));
         assert_cmpint (exchange.accounts.settings_opened, CompareOperator.EQ, 0);
         assert_false (sign_in (flow, { "Online Accounts…", "Cancel" }));

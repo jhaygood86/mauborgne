@@ -56,7 +56,7 @@ i18n.merge_file(
 
 # each edition has its own listing: screenshot, description and release notes
 i18n.merge_file(
-    input: get_option('platform') == 'oculus' ? 'io.github.jhaygood86.mauborgne.oculus.appdata.xml.in'
+    input: get_option('platform') == 'orbylis' ? 'io.github.jhaygood86.mauborgne.orbylis.appdata.xml.in'
                                               : 'io.github.jhaygood86.mauborgne.appdata.xml.in',
     output: 'io.github.jhaygood86.mauborgne.appdata.xml',
     po_dir: join_paths(meson.project_source_root(), 'po'),
@@ -65,11 +65,11 @@ i18n.merge_file(
     install_dir: join_paths(get_option('datadir'), 'metainfo'),
 )
 
-# Oculus: what this app asks the computer to do for it. Honoured only for the copy signed for the Oculus remote,
+# Orbylis: what this app asks the computer to do for it. Honoured only for the copy signed for the Orbylis remote,
 # which reads it from here.
-if get_option('platform') == 'oculus'
+if get_option('platform') == 'orbylis'
     install_data(
-        'oculus-service' / 'policy.ini',
-        install_dir: get_option('datadir') / 'oculus-service'
+        'orbylis-service' / 'policy.ini',
+        install_dir: get_option('datadir') / 'orbylis-service'
     )
 endif

@@ -1,6 +1,6 @@
 /*
  * Who is calling, and whether the person is really there. The Generic build cannot tell apps apart, so
- * it asks polkit to check the person for every request. The Oculus build asks oculus-app-services.
+ * it asks polkit to check the person for every request. The Orbylis build asks orbylis-app-services.
  */
 [DBus (name = "io.github.jhaygood86.mauborgne.Credentials1.Error")]
 public errordomain CredentialError {
@@ -21,7 +21,7 @@ public errordomain CredentialError {
 
 public class Caller : Object {
     /** The system's passkey service, which asks on behalf of whichever website a browser is showing. */
-    public const string PASSKEY_SERVICE = "/usr/libexec/oculus-passkeys";
+    public const string PASSKEY_SERVICE = "/usr/libexec/orbylis-passkeys";
 
     /** An app ID or a program path, or "" when it cannot be known. */
     public string id { get; construct; }
@@ -113,13 +113,13 @@ public class PolkitTrust : Object, Trust {
 }
 
 /**
- * Oculus: oculus-app-services says which installed app (or program of the OS image) a caller is, and
+ * Orbylis: orbylis-app-services says which installed app (or program of the OS image) a caller is, and
  * confirms the person. Both need capabilities the person approved for Mauborgne.
  */
 public class AppServicesTrust : Object, Trust {
 
-    private const string NAME = "com.oculusdesktop.AppFeatures";
-    private const string PATH = "/com/oculusdesktop/AppFeatures";
+    private const string NAME = "org.orbylis.AppFeatures";
+    private const string PATH = "/org/orbylis/AppFeatures";
 
     public bool can_remember {
         get { return true; }

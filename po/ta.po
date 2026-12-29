@@ -144,7 +144,7 @@ msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:277
 #: src/CloudBackup/CloudBackupFlow.vala:281 src/Generic/OneTimePadView.vala:94
-#: src/Oculus/OneTimePadView.vala:68
+#: src/Orbylis/OneTimePadView.vala:68
 msgid "Delete"
 msgstr "நீக்கு"
 
@@ -165,7 +165,7 @@ msgid "Your cloud backup has been deleted."
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:313
-#: src/Oculus/OculusRegistrationDialog.vala:14
+#: src/Orbylis/OrbylisRegistrationDialog.vala:14
 msgid "Sign Up for Cloud Backup"
 msgstr ""
 
@@ -175,7 +175,7 @@ msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:373
 msgid ""
-"Open System Settings, choose Online Accounts and add an Oculus Desktop "
+"Open System Settings, choose Online Accounts and add an Orbylis Desktop "
 "account."
 msgstr ""
 
@@ -203,13 +203,13 @@ msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:403
 #: src/CloudBackup/CloudBackupFlow.vala:529 src/Generic/CloudDialogs.vala:188
-#: src/Oculus/CloudDialogs.vala:328
+#: src/Orbylis/CloudDialogs.vala:328
 msgid "Cloud Backup"
 msgstr ""
 
 #: src/CloudBackup/CloudBackupFlow.vala:404
 msgid ""
-"Signing in with your Oculus Desktop account. If a window asks you to allow "
+"Signing in with your Orbylis Desktop account. If a window asks you to allow "
 "Mauborgne, answer it there."
 msgstr ""
 
@@ -332,7 +332,7 @@ msgid "Passwords need to match."
 msgstr ""
 
 #: src/CloudBackup/CloudBackupTypes.vala:156 src/Generic/CloudDialogs.vala:128
-#: src/Oculus/CloudDialogs.vala:223
+#: src/Orbylis/CloudDialogs.vala:223
 msgid "Enter your cloud password."
 msgstr ""
 
@@ -381,16 +381,16 @@ msgstr ""
 
 #: src/Generic/MainWindow.vala:11 src/Generic/MainWindow.vala:39
 #: src/Generic/MainWindow.vala:151 src/Generic/MainWindow.vala:172
-#: src/Generic/MainWindow.vala:252 src/Oculus/MainWindow.vala:49
-#: src/Oculus/MainWindow.vala:72 src/Oculus/MainWindow.vala:163
+#: src/Generic/MainWindow.vala:252 src/Orbylis/MainWindow.vala:49
+#: src/Orbylis/MainWindow.vala:72 src/Orbylis/MainWindow.vala:163
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:6
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:6
+#: data/io.github.jhaygood86.mauborgne.orbylis.appdata.xml.in:6
 #: data/io.github.jhaygood86.mauborgne.desktop.in:2
 msgid "Mauborgne"
 msgstr ""
 
 #: src/Generic/MainWindow.vala:48 src/Generic/ApprovalDialog.vala:60
-#: src/Oculus/ApprovalDialog.vala:78
+#: src/Orbylis/ApprovalDialog.vala:78
 msgid "Connected Apps"
 msgstr ""
 
@@ -407,21 +407,21 @@ msgstr "மர்போர்க்"
 msgid "Main Menu"
 msgstr ""
 
-#: src/Generic/MainWindow.vala:74 src/Oculus/MainWindow.vala:99
-#: src/Generic/OneTimePadView.vala:30 src/Oculus/OneTimePadView.vala:30
+#: src/Generic/MainWindow.vala:74 src/Orbylis/MainWindow.vala:99
+#: src/Generic/OneTimePadView.vala:30 src/Orbylis/OneTimePadView.vala:30
 #, fuzzy
 msgid "Add Passcode From QR Code Image…"
 msgstr "QR குறியீடு படக் கோப்பிலிருந்து நிரப்பிடம் ஐச் சேர்க்கவும்"
 
 #. add_welcome_row (welcome_list, "screenshot", _("Add Passcode From Screenshot"),
 #. _("Add a passcode using a screenshot of a QR code"));
-#: src/Generic/MainWindow.vala:75 src/Oculus/MainWindow.vala:100
-#: src/Generic/OneTimePadView.vala:27 src/Oculus/OneTimePadView.vala:27
+#: src/Generic/MainWindow.vala:75 src/Orbylis/MainWindow.vala:100
+#: src/Generic/OneTimePadView.vala:27 src/Orbylis/OneTimePadView.vala:27
 msgid "Import From Aegis Vault…"
 msgstr ""
 
-#: src/Generic/MainWindow.vala:76 src/Oculus/MainWindow.vala:101
-#: src/Generic/OneTimePadView.vala:33 src/Oculus/OneTimePadView.vala:33
+#: src/Generic/MainWindow.vala:76 src/Orbylis/MainWindow.vala:101
+#: src/Generic/OneTimePadView.vala:33 src/Orbylis/OneTimePadView.vala:33
 #, fuzzy
 msgid "Add Passcode From Setup Key…"
 msgstr "அமைவு விசையிலிருந்து திண்டு சேர்க்கவும்"
@@ -430,7 +430,7 @@ msgstr "அமைவு விசையிலிருந்து திண்�
 msgid "Add Passcode"
 msgstr ""
 
-#: src/Generic/MainWindow.vala:96 src/Oculus/MainWindow.vala:116
+#: src/Generic/MainWindow.vala:96 src/Orbylis/MainWindow.vala:116
 msgid "Cloud Backup…"
 msgstr ""
 
@@ -444,7 +444,7 @@ msgid "General"
 msgstr ""
 
 #: src/Generic/MainWindow.vala:237 src/Generic/SetupKeyDialog.vala:10
-#: src/Oculus/SetupKeyDialog.vala:10
+#: src/Orbylis/SetupKeyDialog.vala:10
 #, fuzzy
 msgid "Add Passcode From Setup Key"
 msgstr "அமைவு விசையிலிருந்து திண்டு சேர்க்கவும்"
@@ -467,50 +467,50 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
-#: src/Generic/MainWindow.vala:283 src/Oculus/MainWindow.vala:265
+#: src/Generic/MainWindow.vala:283 src/Orbylis/MainWindow.vala:265
 #, fuzzy
 msgid "Time-based Passcodes"
 msgstr "நேர அடிப்படையிலான ஒரு முறை பட்டைகள்"
 
-#: src/Generic/MainWindow.vala:284 src/Oculus/MainWindow.vala:266
+#: src/Generic/MainWindow.vala:284 src/Orbylis/MainWindow.vala:266
 #, fuzzy
 msgid "Counter-based Passcodes"
 msgstr "எதிர் அடிப்படையிலான ஒரு முறை பட்டைகள்"
 
 #: src/Generic/MainWindow.vala:364 src/Generic/MainWindow.vala:387
-#: src/Oculus/RenameDialog.vala:23
+#: src/Orbylis/RenameDialog.vala:23
 msgid "Rename"
 msgstr ""
 
-#: src/Generic/MainWindow.vala:381 src/Oculus/RenameDialog.vala:14
+#: src/Generic/MainWindow.vala:381 src/Orbylis/RenameDialog.vala:14
 msgid "Rename Issuer"
 msgstr ""
 
-#: src/Generic/MainWindow.vala:386 src/Oculus/RenameDialog.vala:22
-#: src/Generic/CloudDialogs.vala:18 src/Oculus/CloudDialogs.vala:45
-#: src/Oculus/CloudDialogs.vala:126 src/Oculus/CloudDialogs.vala:156
-#: src/Generic/EditDialog.vala:42 src/Oculus/EditDialog.vala:39
+#: src/Generic/MainWindow.vala:386 src/Orbylis/RenameDialog.vala:22
+#: src/Generic/CloudDialogs.vala:18 src/Orbylis/CloudDialogs.vala:45
+#: src/Orbylis/CloudDialogs.vala:126 src/Orbylis/CloudDialogs.vala:156
+#: src/Generic/EditDialog.vala:42 src/Orbylis/EditDialog.vala:39
 #: src/Generic/PasswordPromptDialog.vala:58
-#: src/Oculus/PasswordPromptDialog.vala:59 src/Generic/SetupKeyDialog.vala:37
-#: src/Oculus/SetupKeyDialog.vala:42 src/Credentials/Prompts.vala:130
+#: src/Orbylis/PasswordPromptDialog.vala:59 src/Generic/SetupKeyDialog.vala:37
+#: src/Orbylis/SetupKeyDialog.vala:42 src/Credentials/Prompts.vala:130
 msgid "Cancel"
 msgstr "ரத்துசெய்"
 
-#: src/Oculus/MainWindow.vala:27
+#: src/Orbylis/MainWindow.vala:27
 msgid "Rename…"
 msgstr ""
 
-#: src/Oculus/MainWindow.vala:105
+#: src/Orbylis/MainWindow.vala:105
 #, fuzzy
 msgid "Add Passcode…"
 msgstr "ஒரு நேர திண்டு சேர்க்கவும்…"
 
-#: src/Oculus/MainWindow.vala:127
+#: src/Orbylis/MainWindow.vala:127
 msgid "Connected Apps…"
 msgstr ""
 
-#: src/Oculus/RenameDialog.vala:20 src/Generic/SetupKeyDialog.vala:14
-#: src/Oculus/SetupKeyDialog.vala:28
+#: src/Orbylis/RenameDialog.vala:20 src/Generic/SetupKeyDialog.vala:14
+#: src/Orbylis/SetupKeyDialog.vala:28
 msgid "Issuer Name"
 msgstr ""
 
@@ -532,156 +532,156 @@ msgid "The password didn’t unlock the vault. Try another one."
 msgstr ""
 
 #: src/Generic/CloudDialogs.vala:8 src/Generic/CloudDialogs.vala:102
-#: src/Oculus/CloudDialogs.vala:36 src/Oculus/CloudDialogs.vala:199
-#: src/Oculus/ExportWindow.vala:13 src/Oculus/ApprovalDialog.vala:82
+#: src/Orbylis/CloudDialogs.vala:36 src/Orbylis/CloudDialogs.vala:199
+#: src/Orbylis/ExportWindow.vala:13 src/Orbylis/ApprovalDialog.vala:82
 msgid "Close"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:76 src/Oculus/CloudDialogs.vala:173
+#: src/Generic/CloudDialogs.vala:76 src/Orbylis/CloudDialogs.vala:173
 msgid "Your Subscription Has Expired"
 msgstr ""
 
 #. The CRM accepts any loopback port, so this address needs no registration; the web view
 #. stops the navigation before anything connects.
-#: src/Generic/CloudDialogs.vala:76 src/Oculus/CloudDialogs.vala:173
+#: src/Generic/CloudDialogs.vala:76 src/Orbylis/CloudDialogs.vala:173
 #: src/Widgets/WebAuthorization.vala:18
 msgid "Sign In to Cloud Backup"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:78 src/Oculus/CloudDialogs.vala:175
+#: src/Generic/CloudDialogs.vala:78 src/Orbylis/CloudDialogs.vala:175
 msgid "Sign in again to keep using Cloud Backup, or renew your subscription."
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:79 src/Oculus/CloudDialogs.vala:176
+#: src/Generic/CloudDialogs.vala:79 src/Orbylis/CloudDialogs.vala:176
 msgid ""
 "Cloud Backup is a subscription service. Sign in with your account, or sign "
 "up to get started."
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:80 src/Oculus/CloudDialogs.vala:178
+#: src/Generic/CloudDialogs.vala:80 src/Orbylis/CloudDialogs.vala:178
 msgid "Not Now"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:81 src/Oculus/CloudDialogs.vala:179
+#: src/Generic/CloudDialogs.vala:81 src/Orbylis/CloudDialogs.vala:179
 msgid "Renew…"
 msgstr ""
 
 #: src/Generic/CloudDialogs.vala:81 src/Generic/CloudDialogs.vala:103
-#: src/Oculus/CloudDialogs.vala:179 src/Oculus/CloudDialogs.vala:200
+#: src/Orbylis/CloudDialogs.vala:179 src/Orbylis/CloudDialogs.vala:200
 msgid "Sign Up…"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:82 src/Oculus/CloudDialogs.vala:180
+#: src/Generic/CloudDialogs.vala:82 src/Orbylis/CloudDialogs.vala:180
 msgid "Sign In…"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:100 src/Oculus/CloudDialogs.vala:196
+#: src/Generic/CloudDialogs.vala:100 src/Orbylis/CloudDialogs.vala:196
 msgid "No Subscription Found"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:101 src/Oculus/CloudDialogs.vala:197
+#: src/Generic/CloudDialogs.vala:101 src/Orbylis/CloudDialogs.vala:197
 msgid ""
 "This account doesn't have a Cloud Backup subscription yet. You can sign up "
 "for one now."
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:125 src/Oculus/CloudDialogs.vala:220
+#: src/Generic/CloudDialogs.vala:125 src/Orbylis/CloudDialogs.vala:220
 msgid ""
 "Choose a cloud password. If you forget it, the backup cannot be recovered."
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:127 src/Oculus/CloudDialogs.vala:222
+#: src/Generic/CloudDialogs.vala:127 src/Orbylis/CloudDialogs.vala:222
 msgid "Enter your current cloud password, then choose a new one."
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:135 src/Oculus/CloudDialogs.vala:230
+#: src/Generic/CloudDialogs.vala:135 src/Orbylis/CloudDialogs.vala:230
 #: src/Widgets/ApprovalContent.vala:37
 msgid "Current password"
 msgstr ""
 
 #. in CREATE the first entry already is the new password
-#: src/Generic/CloudDialogs.vala:140 src/Oculus/CloudDialogs.vala:235
+#: src/Generic/CloudDialogs.vala:140 src/Orbylis/CloudDialogs.vala:235
 #: src/Widgets/ApprovalContent.vala:41
 msgid "New password"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:141 src/Oculus/CloudDialogs.vala:236
+#: src/Generic/CloudDialogs.vala:141 src/Orbylis/CloudDialogs.vala:236
 msgid "Confirm password"
 msgstr ""
 
 #. the newer of the vault and the items
-#: src/Generic/CloudDialogs.vala:196 src/Oculus/CloudDialogs.vala:336
+#: src/Generic/CloudDialogs.vala:196 src/Orbylis/CloudDialogs.vala:336
 #, c-format
 msgid "Last backup: %s"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:198 src/Oculus/CloudDialogs.vala:338
+#: src/Generic/CloudDialogs.vala:198 src/Orbylis/CloudDialogs.vala:338
 msgid "No backup yet"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:207 src/Oculus/CloudDialogs.vala:346
+#: src/Generic/CloudDialogs.vala:207 src/Orbylis/CloudDialogs.vala:346
 msgid "Back Up Now"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:207 src/Oculus/CloudDialogs.vala:346
+#: src/Generic/CloudDialogs.vala:207 src/Orbylis/CloudDialogs.vala:346
 msgid "Encrypt your passcodes and upload them"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:210 src/Oculus/CloudDialogs.vala:349
+#: src/Generic/CloudDialogs.vala:210 src/Orbylis/CloudDialogs.vala:349
 msgid "Restore From Backup…"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:210 src/Oculus/CloudDialogs.vala:349
+#: src/Generic/CloudDialogs.vala:210 src/Orbylis/CloudDialogs.vala:349
 msgid "Add the passcodes from your backup to this device"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:214 src/Oculus/CloudDialogs.vala:353
+#: src/Generic/CloudDialogs.vala:214 src/Orbylis/CloudDialogs.vala:353
 msgid "Sync Now"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:215 src/Oculus/CloudDialogs.vala:354
+#: src/Generic/CloudDialogs.vala:215 src/Orbylis/CloudDialogs.vala:354
 msgid "Turn Off Automatic Sync"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:217 src/Oculus/CloudDialogs.vala:356
+#: src/Generic/CloudDialogs.vala:217 src/Orbylis/CloudDialogs.vala:356
 msgid "Turn On Automatic Sync…"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:217 src/Oculus/CloudDialogs.vala:356
+#: src/Generic/CloudDialogs.vala:217 src/Orbylis/CloudDialogs.vala:356
 msgid "Keep your devices in step"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:223 src/Oculus/CloudDialogs.vala:363
+#: src/Generic/CloudDialogs.vala:223 src/Orbylis/CloudDialogs.vala:363
 msgid "Change Cloud Password…"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:224 src/Oculus/CloudDialogs.vala:364
+#: src/Generic/CloudDialogs.vala:224 src/Orbylis/CloudDialogs.vala:364
 msgid "Delete Cloud Backup…"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:224 src/Oculus/CloudDialogs.vala:364
+#: src/Generic/CloudDialogs.vala:224 src/Orbylis/CloudDialogs.vala:364
 msgid "Permanently deletes your backup from the server"
 msgstr ""
 
-#: src/Generic/CloudDialogs.vala:227 src/Oculus/CloudDialogs.vala:368
+#: src/Generic/CloudDialogs.vala:227 src/Orbylis/CloudDialogs.vala:368
 msgid "If you forget the cloud password, the backup cannot be recovered."
 msgstr ""
 
-#: src/Oculus/CloudDialogs.vala:153
-msgid "Add Your Oculus Desktop Account"
+#: src/Orbylis/CloudDialogs.vala:153
+msgid "Add Your Orbylis Desktop Account"
 msgstr ""
 
-#: src/Oculus/CloudDialogs.vala:154
+#: src/Orbylis/CloudDialogs.vala:154
 msgid ""
-"Add an Oculus Desktop account in Online Accounts, then sign in again to use "
+"Add an Orbylis Desktop account in Online Accounts, then sign in again to use "
 "it for Cloud Backup."
 msgstr ""
 
-#: src/Oculus/CloudDialogs.vala:157
+#: src/Orbylis/CloudDialogs.vala:157
 msgid "Sign In Another Way…"
 msgstr ""
 
-#: src/Oculus/CloudDialogs.vala:158
+#: src/Orbylis/CloudDialogs.vala:158
 msgid "Open Online Accounts"
 msgstr ""
 
@@ -710,95 +710,95 @@ msgstr ""
 msgid "Passwords need to match"
 msgstr ""
 
-#: src/Generic/EditDialog.vala:16 src/Oculus/EditDialog.vala:16
-#: src/Generic/OneTimePadView.vala:102 src/Oculus/OneTimePadView.vala:72
+#: src/Generic/EditDialog.vala:16 src/Orbylis/EditDialog.vala:16
+#: src/Generic/OneTimePadView.vala:102 src/Orbylis/OneTimePadView.vala:72
 msgid "Edit"
 msgstr "தொகு"
 
-#: src/Generic/EditDialog.vala:20 src/Oculus/EditDialog.vala:29
-#: src/Generic/SetupKeyDialog.vala:18 src/Oculus/SetupKeyDialog.vala:29
+#: src/Generic/EditDialog.vala:20 src/Orbylis/EditDialog.vala:29
+#: src/Generic/SetupKeyDialog.vala:18 src/Orbylis/SetupKeyDialog.vala:29
 msgid "Account Name"
 msgstr ""
 
-#: src/Generic/EditDialog.vala:25 src/Oculus/EditDialog.vala:30
-#: src/Generic/SetupKeyDialog.vala:26 src/Oculus/SetupKeyDialog.vala:40
+#: src/Generic/EditDialog.vala:25 src/Orbylis/EditDialog.vala:30
+#: src/Generic/SetupKeyDialog.vala:26 src/Orbylis/SetupKeyDialog.vala:40
 msgid "Note"
 msgstr ""
 
-#: src/Generic/EditDialog.vala:35 src/Oculus/EditDialog.vala:36
+#: src/Generic/EditDialog.vala:35 src/Orbylis/EditDialog.vala:36
 msgid "Counter"
 msgstr ""
 
-#: src/Generic/EditDialog.vala:44 src/Oculus/EditDialog.vala:40
-#: src/Generic/SetupKeyDialog.vala:39 src/Oculus/SetupKeyDialog.vala:43
+#: src/Generic/EditDialog.vala:44 src/Orbylis/EditDialog.vala:40
+#: src/Generic/SetupKeyDialog.vala:39 src/Orbylis/SetupKeyDialog.vala:43
 #: src/Credentials/Prompts.vala:118
 msgid "Save"
 msgstr ""
 
-#: src/Generic/ExportWindow.vala:6 src/Oculus/ExportWindow.vala:10
+#: src/Generic/ExportWindow.vala:6 src/Orbylis/ExportWindow.vala:10
 #, c-format
 msgid "Export: %s"
 msgstr ""
 
-#: src/Generic/OneTimePadView.vala:28 src/Oculus/OneTimePadView.vala:28
+#: src/Generic/OneTimePadView.vala:28 src/Orbylis/OneTimePadView.vala:28
 #, fuzzy
 msgid "Add a passcode using an export of an Aegis encrypted JSON vault file"
 msgstr ""
 "ஏசிச் மறைகுறியாக்கப்பட்ட சாதொபொகு வால்ட் கோப்பின் ஏற்றுமதியைப் பயன்படுத்தி ஒரு திண்டு "
 "சேர்க்கவும்"
 
-#: src/Generic/OneTimePadView.vala:31 src/Oculus/OneTimePadView.vala:31
+#: src/Generic/OneTimePadView.vala:31 src/Orbylis/OneTimePadView.vala:31
 #, fuzzy
 msgid "Add a passcode using an image file that contains a QR Code"
 msgstr "QR குறியீட்டைக் கொண்ட படக் கோப்பைப் பயன்படுத்தி ஒரு திண்டு சேர்க்கவும்"
 
-#: src/Generic/OneTimePadView.vala:34 src/Oculus/OneTimePadView.vala:34
+#: src/Generic/OneTimePadView.vala:34 src/Orbylis/OneTimePadView.vala:34
 #, fuzzy
 msgid "Add a passcode using a setup key"
 msgstr "அமைவு விசையைப் பயன்படுத்தி ஒரு திண்டு சேர்க்கவும்"
 
-#: src/Generic/OneTimePadView.vala:39 src/Oculus/OneTimePadView.vala:23
+#: src/Generic/OneTimePadView.vala:39 src/Orbylis/OneTimePadView.vala:23
 #, fuzzy
 msgid "Add a Passcode"
 msgstr "ஒரு நேர திண்டு சேர்க்கவும்"
 
-#: src/Generic/OneTimePadView.vala:40 src/Oculus/OneTimePadView.vala:24
+#: src/Generic/OneTimePadView.vala:40 src/Orbylis/OneTimePadView.vala:24
 #, fuzzy
 msgid "Add a passcode from a provider"
 msgstr "ஒரு வழங்குநரிடமிருந்து ஒரு முறை திண்டு சேர்க்கவும்"
 
-#: src/Generic/OneTimePadView.vala:60 src/Oculus/OneTimePadView.vala:57
+#: src/Generic/OneTimePadView.vala:60 src/Orbylis/OneTimePadView.vala:57
 msgid "Copy"
 msgstr "நகலெடு"
 
-#: src/Generic/OneTimePadView.vala:68 src/Oculus/OneTimePadView.vala:113
+#: src/Generic/OneTimePadView.vala:68 src/Orbylis/OneTimePadView.vala:113
 msgid "Export as QR Code…"
 msgstr "QR குறியீடாக ஏற்றுமதி செய்யுங்கள்…"
 
-#: src/Generic/OneTimePadView.vala:69 src/Oculus/OneTimePadView.vala:114
+#: src/Generic/OneTimePadView.vala:69 src/Orbylis/OneTimePadView.vala:114
 #, fuzzy
 msgid "Export This Passcode to Aegis…"
 msgstr "இந்த திண்டு ஏசிச் வால்ட் ச்சனாக ஏற்றுமதி செய்யுங்கள்"
 
-#: src/Generic/OneTimePadView.vala:70 src/Oculus/OneTimePadView.vala:115
+#: src/Generic/OneTimePadView.vala:70 src/Orbylis/OneTimePadView.vala:115
 #, fuzzy
 msgid "Export All Passcodes to Aegis…"
 msgstr "அனைத்து பட்டைகளையும் ஏசிச் வால்ட் ச்சனாக ஏற்றுமதி செய்யுங்கள்"
 
-#: src/Generic/OneTimePadView.vala:74 src/Oculus/OneTimePadView.vala:63
+#: src/Generic/OneTimePadView.vala:74 src/Orbylis/OneTimePadView.vala:63
 msgid "Export"
 msgstr "ஏற்றுமதி"
 
-#: src/Generic/OneTimePadView.vala:120 src/Oculus/OneTimePadView.vala:42
+#: src/Generic/OneTimePadView.vala:120 src/Orbylis/OneTimePadView.vala:42
 msgid "Code copied"
 msgstr ""
 
-#: src/Generic/OneTimePadView.vala:147 src/Oculus/OneTimePadView.vala:49
+#: src/Generic/OneTimePadView.vala:147 src/Orbylis/OneTimePadView.vala:49
 #, fuzzy
 msgid "Passcode deleted"
 msgstr "ஒரு முறை திண்டு"
 
-#: src/Generic/OneTimePadView.vala:148 src/Oculus/OneTimePadView.vala:50
+#: src/Generic/OneTimePadView.vala:148 src/Orbylis/OneTimePadView.vala:50
 msgid "Undo"
 msgstr ""
 
@@ -815,15 +815,15 @@ msgid "Unlock"
 msgstr "திறக்க"
 
 #: src/Generic/PasswordPromptDialog.vala:31
-#: src/Oculus/PasswordPromptDialog.vala:31 src/Widgets/ApprovalContent.vala:41
+#: src/Orbylis/PasswordPromptDialog.vala:31 src/Widgets/ApprovalContent.vala:41
 msgid "Password"
 msgstr "கடவுச்சொல்"
 
-#: src/Generic/SetupKeyDialog.vala:22 src/Oculus/SetupKeyDialog.vala:30
+#: src/Generic/SetupKeyDialog.vala:22 src/Orbylis/SetupKeyDialog.vala:30
 msgid "Setup Key"
 msgstr ""
 
-#: src/Generic/SetupKeyDialog.vala:30 src/Oculus/SetupKeyDialog.vala:32
+#: src/Generic/SetupKeyDialog.vala:30 src/Orbylis/SetupKeyDialog.vala:32
 msgid "Letters A–Z and digits 2–7, as your provider shows it"
 msgstr ""
 
@@ -873,7 +873,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:7
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:7
+#: data/io.github.jhaygood86.mauborgne.orbylis.appdata.xml.in:7
 msgid "2FA OTP Code Generator"
 msgstr "2FA OTP குறியீடு செனரேட்டர்"
 
@@ -887,7 +887,7 @@ msgstr ""
 "உள்நுழைவுகளுக்கு OTP குறியீடுகளை உருவாக்கவும்"
 
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:12
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:17
+#: data/io.github.jhaygood86.mauborgne.orbylis.appdata.xml.in:17
 msgid ""
 "Mauborgne is free. An optional subscription of $10 per year adds Cloud "
 "Backup and sync across your devices."
@@ -911,7 +911,7 @@ msgid "New look, matching the Mauborgne apps for Windows and Android"
 msgstr ""
 
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:24
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:31
+#: data/io.github.jhaygood86.mauborgne.orbylis.appdata.xml.in:31
 msgid ""
 "Cloud Backup: encrypted backup and automatic sync across your devices "
 "(optional, $10 per year)"
@@ -1047,46 +1047,46 @@ msgid "Updated icons!"
 msgstr "புதுப்பிக்கப்பட்ட சின்னங்கள்!"
 
 #: data/io.github.jhaygood86.mauborgne.appdata.xml.in:159
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:74
+#: data/io.github.jhaygood86.mauborgne.orbylis.appdata.xml.in:74
 msgid "Justin Haygood"
 msgstr "சச்டின் எய்கூட்"
 
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:9
+#: data/io.github.jhaygood86.mauborgne.orbylis.appdata.xml.in:9
 msgid ""
 "Keep your two-factor passcodes on your computer. Add them from a QR code, a "
 "setup key or an Aegis vault, and copy a one-time code with one click."
 msgstr ""
 
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:13
+#: data/io.github.jhaygood86.mauborgne.orbylis.appdata.xml.in:13
 msgid ""
 "Once you allow it on this page, other apps can ask Mauborgne for your "
 "passwords and passkeys. Mauborgne shows which app is asking, and you decide "
 "each time or allow it always. Passkey private keys never leave Mauborgne."
 msgstr ""
 
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:24
-msgid "First release for Oculus Desktop"
+#: data/io.github.jhaygood86.mauborgne.orbylis.appdata.xml.in:24
+msgid "First release for Orbylis Desktop"
 msgstr ""
 
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:26
-msgid "Made with Granite, to look and work like the rest of Oculus Desktop"
+#: data/io.github.jhaygood86.mauborgne.orbylis.appdata.xml.in:26
+msgid "Made with Granite, to look and work like the rest of Orbylis Desktop"
 msgstr ""
 
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:27
+#: data/io.github.jhaygood86.mauborgne.orbylis.appdata.xml.in:27
 msgid "Follows your light or dark style"
 msgstr ""
 
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:28
+#: data/io.github.jhaygood86.mauborgne.orbylis.appdata.xml.in:28
 #, fuzzy
 msgid "Undo a deleted passcode"
 msgstr "திண்டு வகையை தீர்மானிக்க முடியாது"
 
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:29
+#: data/io.github.jhaygood86.mauborgne.orbylis.appdata.xml.in:29
 msgid ""
-"Sign in to Cloud Backup with your Oculus Desktop account from Online Accounts"
+"Sign in to Cloud Backup with your Orbylis Desktop account from Online Accounts"
 msgstr ""
 
-#: data/io.github.jhaygood86.mauborgne.oculus.appdata.xml.in:30
+#: data/io.github.jhaygood86.mauborgne.orbylis.appdata.xml.in:30
 msgid "Passwords and passkeys for other apps, with your permission"
 msgstr ""
 
@@ -1278,7 +1278,7 @@ msgstr ""
 msgid "Refused"
 msgstr ""
 
-#: src/Oculus/ApprovalDialog.vala:15
+#: src/Orbylis/ApprovalDialog.vala:15
 msgid "Permission Request"
 msgstr ""
 

@@ -15,7 +15,7 @@ public class PortalWebView : Object {
         widget.load_uri (start_url);
     }
 
-#if OCULUS
+#if ORBYLIS
     /** As the constructor, sending the token (if any) as the first request's Authorization header. */
     public PortalWebView.authorized (string start_url, string? redirect_prefix, string? bearer) {
         Object (redirect_prefix: redirect_prefix);

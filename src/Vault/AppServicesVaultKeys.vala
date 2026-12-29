@@ -4,11 +4,11 @@ private extern int pidfd_open (int pid, uint flags);
 [CCode (cname = "prctl", cheader_filename = "sys/prctl.h")]
 private extern int prctl (int option, ulong arg2, ulong arg3, ulong arg4, ulong arg5);
 
-/** The vault key from oculus-app-services, which writes it straight into this process's memory. */
+/** The vault key from orbylis-app-services, which writes it straight into this process's memory. */
 public class AppServicesVaultKeys : Object, VaultKeys {
 
-    private const string NAME = "com.oculusdesktop.AppFeatures";
-    private const string PATH = "/com/oculusdesktop/AppFeatures";
+    private const string NAME = "org.orbylis.AppFeatures";
+    private const string PATH = "/org/orbylis/AppFeatures";
     private const int PR_SET_DUMPABLE = 4;
     private const int SILENT_TIMEOUT_MS = 10000;
 

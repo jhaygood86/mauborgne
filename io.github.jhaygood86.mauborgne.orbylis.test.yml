@@ -1,9 +1,10 @@
-# The Oculus edition: built on the Oculus SDK, with Granite and Marble from the runtime.
+# Tests and coverage of the Orbylis edition; never published.
+# The Orbylis edition: built on the Orbylis SDK, with Granite and Marble from the runtime.
 app-id: io.github.jhaygood86.mauborgne
-default-branch: oculus
-runtime: com.oculusdesktop.Platform
+default-branch: orbylis
+runtime: org.orbylis.Platform
 runtime-version: '27.0'
-sdk: com.oculusdesktop.Sdk
+sdk: org.orbylis.Sdk
 sdk-extensions:
   - org.fedoraproject.Sdk.Extension.rust-stable
 command: io.github.jhaygood86.mauborgne
@@ -14,15 +15,8 @@ finish-args:
   - '--socket=fallback-x11'
   - '--socket=wayland'
   - '--talk-name=org.freedesktop.secrets'
-  # a Cloud Backup license through the Oculus Desktop account
-  - '--talk-name=org.gnome.OnlineAccounts'
   # identify the apps that ask for passwords, and confirm the person
-  - '--system-talk-name=com.oculusdesktop.AppFeatures'
-  # the icons of the apps that ask: Flatpak's exported icons are links into the apps' own folders
-  - '--filesystem=/var/lib/flatpak/exports:ro'
-  - '--filesystem=/var/lib/flatpak/app:ro'
-  - '--filesystem=xdg-data/flatpak/exports:ro'
-  - '--filesystem=xdg-data/flatpak/app:ro'
+  - '--system-talk-name=org.orbylis.AppFeatures'
 
 cleanup:
 - '/include'
@@ -32,6 +26,21 @@ cleanup:
 - '*.la'
 
 modules:
+  # tests only: GTestDBus runs a private bus, and the SDK has no dbus-daemon
+  - name: dbus-daemon
+    buildsystem: meson
+    config-opts:
+      - -Ddoxygen_docs=disabled
+      - -Dxml_docs=disabled
+      - -Dqt_help=disabled
+      - -Dmodular_tests=disabled
+      - -Dsystemd=disabled
+    sources:
+    - type: git
+      url: https://gitlab.freedesktop.org/dbus/dbus.git
+      tag: dbus-1.16.6
+      commit: 689ea365b8a055b84c8c22d20abfe41bac2f58be
+
   - name: libcotp
     buildsystem: cmake
     sources:
@@ -51,7 +60,9 @@ modules:
   - name: mauborgne
     buildsystem: meson
     config-opts:
-      - -Dplatform=oculus
+      - -Dplatform=orbylis
+      - --buildtype=debug
+      - -Db_coverage=true
     build-options:
       # the OPAQUE client (subprojects/opaque-bridge) is Rust; cargo-sources.json vendors its crates
       append-path: /usr/lib/sdk/rust-stable/bin

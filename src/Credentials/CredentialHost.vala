@@ -17,7 +17,7 @@ public class CredentialHost : Object {
         var chosen = trust;
 
         if (chosen == null) {
-#if OCULUS
+#if ORBYLIS
             chosen = new AppServicesTrust ();
 #else
             chosen = new PolkitTrust ();

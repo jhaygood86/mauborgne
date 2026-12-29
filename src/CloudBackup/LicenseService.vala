@@ -231,8 +231,8 @@ public class LicenseService : Object, LicenseProvider {
         last_renew_token = null;
     }
 
-#if OCULUS
-    // ---- Oculus account ------------------------------------------------------------------
+#if ORBYLIS
+    // ---- Orbylis account ------------------------------------------------------------------
 
     public string portal_base { get { return portal_url; } }
 

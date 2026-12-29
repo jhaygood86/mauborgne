@@ -1,6 +1,6 @@
 /*
  * Seals Mauborgne's saved secrets (passcode secrets, the key of the stored items, the cloud password) with a key
- * the system holds (Oculus, KeepSecrets=yes), so that the keyring and copied files are not enough to read them.
+ * the system holds (Orbylis, KeepSecrets=yes), so that the keyring and copied files are not enough to read them.
  *
  * Reading or writing a secret never asks the person anything: it fails while the vault is locked. Only unlock ()
  * asks, and only something the person or another app asked for calls it.

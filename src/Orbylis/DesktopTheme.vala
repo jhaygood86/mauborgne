@@ -8,7 +8,7 @@ public class Mauborgne.DesktopTheme : Object {
     public const string STAINED_GLASS = "stained-glass";
     public const string TOKYO = "tokyo";
 
-    private const string NAMESPACE = "io.elementary.settings-daemon.interface";
+    private const string NAMESPACE = "org.orbylis.settings-daemon.interface";
 
     private static DesktopTheme? shared = null;
     private DBusProxy? portal = null;

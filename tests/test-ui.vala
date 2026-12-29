@@ -30,7 +30,7 @@ namespace UiTests {
     }
 
     private bool ready = false;
-#if OCULUS
+#if ORBYLIS
     private Gtk.Application? application = null;
     #else
     private Adw.Application? application = null;
@@ -42,7 +42,7 @@ namespace UiTests {
                 return false;
             }
 
-#if OCULUS
+#if ORBYLIS
             Granite.init ();
 #else
             Adw.init ();
@@ -50,7 +50,7 @@ namespace UiTests {
 
             // WebKit names its sandboxed processes after the default application, which has to be
             // the Flatpak's own id or the portal refuses them. The real app is that application.
-#if OCULUS
+#if ORBYLIS
             application = new Gtk.Application ("io.github.jhaygood86.mauborgne", ApplicationFlags.NON_UNIQUE);
 #else
             application = new Adw.Application ("io.github.jhaygood86.mauborgne", ApplicationFlags.NON_UNIQUE);
@@ -100,7 +100,7 @@ namespace UiTests {
         Test.add_func ("/ui/cloud_menu_closed_without_choice", test_cloud_menu_closed);
         Test.add_func ("/ui/cloud_menu_unregistered", test_cloud_menu_unregistered);
         Test.add_func ("/ui/cloud_busy_dialog", test_busy_dialog);
-#if OCULUS
+#if ORBYLIS
         Test.add_func ("/ui/cloud_backup_offer", test_backup_offer);
 #endif
         Test.add_func ("/ui/cloud_authorization_callback", test_parse_callback);
@@ -369,7 +369,7 @@ namespace UiTests {
         assert_cmpstr (dialog.new_password, CompareOperator.EQ, "a long enough password");
     }
 
-#if OCULUS
+#if ORBYLIS
     private class MenuRow {
         public CloudMenuRow widget;
         public string title { get { return widget.title; } }
@@ -533,7 +533,7 @@ namespace UiTests {
         parent.destroy ();
     }
 
-#if OCULUS
+#if ORBYLIS
     private void test_backup_offer () {
         if (!require_display ()) {
             return;
@@ -698,7 +698,7 @@ namespace UiTests {
         assert_true (avatar.has_css_class ("pst-avatar-%d".printf (Mauborgne.IssuerAvatar.color_index ("GitHub"))));
     }
 
-#if OCULUS
+#if ORBYLIS
     private void collect_placeholder_buttons (Gtk.Widget widget, Gee.List<Gtk.Button> buttons, bool inside) {
         if (inside && widget is Gtk.Button) {
             buttons.add ((Gtk.Button) widget);
@@ -742,7 +742,7 @@ namespace UiTests {
 
         assert_false (view.has_pad);
 
-#if OCULUS
+#if ORBYLIS
         var buttons = new Gee.ArrayList<Gtk.Button> ();
         collect_placeholder_buttons (view, buttons, false);
         assert_cmpint (buttons.size, CompareOperator.EQ, 3);
@@ -763,7 +763,7 @@ namespace UiTests {
         view.add_code_from_qr_code_image_clicked.connect (() => { qr_file++; });
         view.add_code_from_setup_key_clicked.connect (() => { setup_key++; });
 
-#if OCULUS
+#if ORBYLIS
         foreach (var button in buttons) {
             button.clicked ();
         }

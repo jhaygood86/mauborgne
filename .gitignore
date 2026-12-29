@@ -7,6 +7,6 @@ io.github.jhaygood86.mauborgne.json
 _build/
 build-dev/
 build-generic/
-build-oculus/
-build-oculus-dev/
+build-orbylis/
+build-orbylis-dev/
 subprojects/.wraplock

@@ -461,8 +461,8 @@ namespace VaultTests {
         Vault.set_default (null);
     }
 
-    /* oculus-app-services, as far as the key goes */
-    [DBus (name = "com.oculusdesktop.AppFeatures")]
+    /* orbylis-app-services, as far as the key goes */
+    [DBus (name = "org.orbylis.AppFeatures")]
     private class FakeService : Object {
         public string answer = "ok";
 
@@ -485,8 +485,8 @@ namespace VaultTests {
         try {
             var bus = Bus.get_sync (BusType.SESSION);
             var service = new FakeService ();
-            var registration = bus.register_object ("/com/oculusdesktop/AppFeatures", service);
-            var owner = Bus.own_name_on_connection (bus, "com.oculusdesktop.AppFeatures", BusNameOwnerFlags.NONE);
+            var registration = bus.register_object ("/org/orbylis/AppFeatures", service);
+            var owner = Bus.own_name_on_connection (bus, "org.orbylis.AppFeatures", BusNameOwnerFlags.NONE);
             var client = new DBusConnection.for_address_sync (
                 Environment.get_variable ("DBUS_SESSION_BUS_ADDRESS"),
                 DBusConnectionFlags.AUTHENTICATION_CLIENT | DBusConnectionFlags.MESSAGE_BUS_CONNECTION);

@@ -1,5 +1,5 @@
 int main (string[] args) {
-#if OCULUS
+#if ORBYLIS
     // before anything is drawn: the key is only given without a prompt to a process that has mapped no other code
     AppServicesVaultKeys.hide_memory ();
 

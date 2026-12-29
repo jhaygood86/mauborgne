@@ -2,7 +2,7 @@
 
 namespace Mauborgne.CloudUi {
 
-#if !OCULUS
+#if !ORBYLIS
     /** The "sign in or sign up" prompt after a license problem. */
     public enum SignInChoice {
         NOT_NOW,

@@ -3,7 +3,7 @@ namespace Mauborgne.AppIcon {
     public const string FALLBACK = "application-x-executable";
 
     /**
-     * Where Flatpak exports the icons of installed apps. The Oculus manifest gives the sandbox these and the apps
+     * Where Flatpak exports the icons of installed apps. The Orbylis manifest gives the sandbox these and the apps
      * they link into, read only.
      */
     public string[] export_folders () {

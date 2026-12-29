@@ -56,7 +56,7 @@ private class Mauborgne.PasswordEditDialog : Mauborgne.Dialog {
     private delegate void Callback ();
 }
 
-public class Mauborgne.OculusItemDialogs : Object, ItemDialogs {
+public class Mauborgne.OrbylisItemDialogs : Object, ItemDialogs {
 
     public async PasswordFields? edit_password (Gtk.Window parent, PasswordFields? current) {
         var dialog = new PasswordEditDialog (current);

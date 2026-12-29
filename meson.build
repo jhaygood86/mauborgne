@@ -1,7 +1,7 @@
 project(
     'io.github.jhaygood86.mauborgne', 'vala', 'c',
     meson_version: '>= 1.0',
-    version: '0.10.0'
+    version: '0.10.1'
 )
 
 vapi_dir = meson.current_source_dir() / 'vapi'
@@ -89,21 +89,21 @@ mauborgne_deps = opaque_deps + [
     meson.get_compiler('vala').find_library('gcrypt', dirs: vapi_dir)
 ]
 
-# The two builds: Generic (libadwaita and freedesktop.org) and Oculus (Granite and Marble)
-if get_option('platform') == 'oculus'
+# The two builds: Generic (libadwaita and freedesktop.org) and Orbylis (Granite and Marble)
+if get_option('platform') == 'orbylis'
     mauborgne_deps += [
         dependency('granite-9'),
         dependency('marble-9'),
     ]
-    add_project_arguments('--define=OCULUS', language: 'vala')
-    view_dir = 'src/Oculus'
+    add_project_arguments('--define=ORBYLIS', language: 'vala')
+    view_dir = 'src/Orbylis'
     platform_sources = files(
-        'src/Oculus/DesktopTheme.vala',
-        'src/Oculus/ItemDialogs.vala',
-        'src/Oculus/Dialog.vala',
-        'src/Oculus/OculusLicense.vala',
-        'src/Oculus/OculusRegistrationDialog.vala',
-        'src/Oculus/RenameDialog.vala',
+        'src/Orbylis/DesktopTheme.vala',
+        'src/Orbylis/ItemDialogs.vala',
+        'src/Orbylis/Dialog.vala',
+        'src/Orbylis/OrbylisLicense.vala',
+        'src/Orbylis/OrbylisRegistrationDialog.vala',
+        'src/Orbylis/RenameDialog.vala',
     )
 else
     mauborgne_deps += [dependency('libadwaita-1', version: '>=1.8')]

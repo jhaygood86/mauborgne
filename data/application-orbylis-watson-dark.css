@@ -13,7 +13,7 @@
 @define-color pst_page #0F1711;
 
 window.background,
-window:not(.oculus-brand) headerbar {
+window:not(.orbylis-brand) headerbar {
     background-color: @pst_page;
     color: #E6EFE3;
 }

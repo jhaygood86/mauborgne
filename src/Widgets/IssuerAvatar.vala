@@ -70,7 +70,7 @@ namespace Mauborgne.IssuerAvatar {
         return (int) (hash % PALETTE_SIZE);
     }
 
-#if OCULUS
+#if ORBYLIS
     /* light enough for dark letters, and to stand out on the dark sidebar */
     private const string[] ICON_COLORS = {
         "#8CC794", "#FFAD7D", "#DCF0DD", "#5A9F63", "#FF9C66", "#C9D3B5", "#FFD3B8", "#A8D5AE"

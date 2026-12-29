@@ -12,7 +12,7 @@ namespace WindowTests {
         Test.add_func ("/ui/window_app_icons", test_app_icons);
         Test.add_func ("/ui/window_cloud_gate", test_cloud_gate);
         Test.add_func ("/ui/window_cloud_gate_closed", test_cloud_gate_window);
-#if OCULUS
+#if ORBYLIS
         Test.add_func ("/ui/window_stylesheet", test_stylesheet);
 #endif
         Test.add_func ("/ui/window_approvals", test_approvals);
@@ -35,7 +35,7 @@ namespace WindowTests {
             return false;
         }
 
-#if OCULUS
+#if ORBYLIS
         Granite.init ();
 #else
         Adw.init ();
@@ -63,7 +63,7 @@ namespace WindowTests {
     }
 
     private void close_dialogs (Gtk.Window window) {
-#if OCULUS
+#if ORBYLIS
         var toplevels = Gtk.Window.get_toplevels ();
 
         for (int i = (int) toplevels.get_n_items () - 1; i >= 0; i--) {
@@ -101,7 +101,7 @@ namespace WindowTests {
         waiter.wait ();
     }
 
-#if OCULUS
+#if ORBYLIS
     private void select_every_pad (Marble.SourceList list, Marble.SourceList.ExpandableItem parent) {
         foreach (var item in parent.children) {
             if (item is Mauborgne.PadItem) {
@@ -147,7 +147,7 @@ namespace WindowTests {
         var all = new Gee.ArrayList<Gtk.Widget> ();
         walk (window, all);
 
-#if OCULUS
+#if ORBYLIS
         foreach (var widget in all) {
             var list = widget as Marble.SourceList;
 
@@ -252,7 +252,7 @@ namespace WindowTests {
 
     /** The dialog that is up over the window, in either edition's way of showing one. */
     private Gtk.Widget? shown_dialog (Gtk.Window window) {
-#if OCULUS
+#if ORBYLIS
         var toplevels = Gtk.Window.get_toplevels ();
 
         for (uint i = 0; i < toplevels.get_n_items (); i++) {
@@ -275,9 +275,9 @@ namespace WindowTests {
             return;
         }
 
-#if OCULUS
+#if ORBYLIS
         var window = new Gtk.Window ();
-        Mauborgne.ItemDialogs dialogs = new Mauborgne.OculusItemDialogs ();
+        Mauborgne.ItemDialogs dialogs = new Mauborgne.OrbylisItemDialogs ();
 #else
         var window = new Adw.Window ();
         Mauborgne.ItemDialogs dialogs = new Mauborgne.AdwItemDialogs ();
@@ -611,10 +611,10 @@ namespace WindowTests {
         var display = Gdk.Display.get_default ();
 
         // every theme's sheets too: a parse error is a warning, which fails the test
-        foreach (var name in new string[] { "application-dark.css", "application-oculus.css",
-                                            "application-oculus-watson.css", "application-oculus-watson-dark.css",
-                                            "application-oculus-glass.css", "application-oculus-tokyo.css",
-                                            "application-oculus-tokyo-dark.css" }) {
+        foreach (var name in new string[] { "application-dark.css", "application-orbylis.css",
+                                            "application-orbylis-watson.css", "application-orbylis-watson-dark.css",
+                                            "application-orbylis-glass.css", "application-orbylis-tokyo.css",
+                                            "application-orbylis-tokyo-dark.css" }) {
             var style = new Mauborgne.DarkStyle (display, "/io/github/jhaygood86/mauborgne/" + name,
                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
             style.dark = true;
@@ -646,7 +646,7 @@ namespace WindowTests {
         replies.add (yield prompter.ask (request));
     }
 
-#if OCULUS
+#if ORBYLIS
     private void test_stylesheet () {
         assert_cmpstr (MauborgneApp.stylesheet_for (null), CompareOperator.EQ, "io.elementary.stylesheet.blueberry");
 
@@ -828,7 +828,7 @@ namespace WindowTests {
         assert_cmpint (replies[0].choice, CompareOperator.EQ, Choice.DENY);
 
         var dialog = new Mauborgne.ApprovalDialog (request_of (PromptKind.PASSWORD, true));
-#if OCULUS
+#if ORBYLIS
         PromptReply? given = null;
         dialog.answered.connect ((reply) => given = reply);
         dialog.present (null);
@@ -855,7 +855,7 @@ namespace WindowTests {
                 access.record ("Example", "lookup", i % 2 == 0 ? "example.com" : "", i % 3 == 0);
             }
 
-#if OCULUS
+#if ORBYLIS
             var trusts = new Trust[] { new AppServicesTrust () };
 #else
             var trusts = new Trust[] { new PolkitTrust (), new AppServicesTrust () };

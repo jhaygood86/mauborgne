@@ -34,7 +34,7 @@ jobs:
         cache-key: "flatpak-builder-${{ github.sha }}"
 
   # GLib.Test and GTestDBus suites in the GNOME SDK, failing under 80% line coverage. This is the Generic
-  # edition: the Oculus edition needs the Oculus SDK and is tested before it is released.
+  # edition: the Orbylis edition needs the Orbylis SDK and is tested before it is released.
   coverage:
     runs-on: ubuntu-latest
     container:

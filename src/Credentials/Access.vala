@@ -1,5 +1,5 @@
 /**
- * What apps may do without asking (Oculus only), and a log of recent requests. Neither holds a secret.
+ * What apps may do without asking (Orbylis only), and a log of recent requests. Neither holds a secret.
  */
 namespace Right {
     public const string PASSWORDS_READ = "passwords-read";

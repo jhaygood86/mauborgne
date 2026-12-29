@@ -19,6 +19,15 @@
     </p>
   </description>
   <releases>
+    <release version="0.10.1" date="2026-12-29" urgency="medium">
+      <description>
+        <p>Mauborgne for Orbylis Desktop</p>
+        <ul>
+          <li>Made for Orbylis Desktop and its Platform 27.0</li>
+          <li>Sign in to Cloud Backup with your Orbylis Desktop account</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.10.0" date="2026-12-28" urgency="medium">
       <description>
         <p>Your passkeys and passwords, in the app</p>
@@ -54,12 +63,12 @@
     </release>
     <release version="0.9.0" date="2026-12-26" urgency="medium">
       <description>
-        <p>First release for Oculus Desktop</p>
+        <p>First release for Orbylis Desktop</p>
         <ul>
-          <li>Made with Granite, to look and work like the rest of Oculus Desktop</li>
+          <li>Made with Granite, to look and work like the rest of Orbylis Desktop</li>
           <li>Follows your light or dark style</li>
           <li>Undo a deleted passcode</li>
-          <li>Sign in to Cloud Backup with your Oculus Desktop account from Online Accounts</li>
+          <li>Sign in to Cloud Backup with your Orbylis Desktop account from Online Accounts</li>
           <li>Passwords and passkeys for other apps, with your permission</li>
           <li>Permission requests show the icon of the app that is asking</li>
           <li>Offers Cloud Backup when another app looks for a sign-in, and keeps it up to date in the background</li>
@@ -74,7 +83,7 @@
   </provides>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/jhaygood86/mauborgne/main/data/screenshot-oculus.png</image>
+      <image>https://raw.githubusercontent.com/jhaygood86/mauborgne/main/data/screenshot-orbylis.png</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1">

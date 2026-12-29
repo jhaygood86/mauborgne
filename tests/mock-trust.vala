@@ -1,4 +1,4 @@
-/* Stand-ins for polkit and oculus-app-services on the tests' private bus, which also serves as the system bus. */
+/* Stand-ins for polkit and orbylis-app-services on the tests' private bus, which also serves as the system bus. */
 namespace MockPolkit {
 
     public struct Action {
@@ -83,12 +83,12 @@ namespace MockPolkit {
 
 namespace MockAppServices {
 
-    [DBus (name = "com.oculusdesktop.AppServices.Error")]
+    [DBus (name = "org.orbylis.AppServices.Error")]
     public errordomain ServiceError {
         NOT_ALLOWED
     }
 
-    [DBus (name = "com.oculusdesktop.AppFeatures")]
+    [DBus (name = "org.orbylis.AppFeatures")]
     public class Exported : Object {
         internal weak Service owner;
 
@@ -143,8 +143,8 @@ namespace MockAppServices {
         public async void start () throws Error {
             exported.owner = this;
             connection = yield Bus.get (BusType.SYSTEM);
-            registration = connection.register_object ("/com/oculusdesktop/AppFeatures", exported);
-            name = Bus.own_name_on_connection (connection, "com.oculusdesktop.AppFeatures", BusNameOwnerFlags.NONE,
+            registration = connection.register_object ("/org/orbylis/AppFeatures", exported);
+            name = Bus.own_name_on_connection (connection, "org.orbylis.AppFeatures", BusNameOwnerFlags.NONE,
                                                () => start.callback ());
             yield;
         }

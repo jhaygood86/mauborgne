@@ -58,19 +58,19 @@ There are two builds of the app from the same source:
 | Build | Looks like | Built on | Manifest |
 |---|---|---|---|
 | Generic | libadwaita | GNOME 51 | `io.github.jhaygood86.mauborgne.yml` |
-| Oculus | Granite and Marble | Oculus SDK 27.0 (Oculus Desktop) | `io.github.jhaygood86.mauborgne.oculus.yml` |
+| Orbylis | Granite and Marble | Orbylis SDK 27.0 (Orbylis Desktop) | `io.github.jhaygood86.mauborgne.orbylis.yml` |
 
 ```bash
 flatpak run org.flatpak.Builder --user --install-deps-from=flathub --install --force-clean build-generic io.github.jhaygood86.mauborgne.yml
 ```
 
 ```bash
-flatpak run org.flatpak.Builder --user --install --force-clean build-oculus io.github.jhaygood86.mauborgne.oculus.yml
+flatpak run org.flatpak.Builder --user --install --force-clean build-orbylis io.github.jhaygood86.mauborgne.orbylis.yml
 ```
 
-Without Flatpak, run `meson setup build` (add `-Dplatform=oculus` for the Oculus build) and `meson compile -C build`.
+Without Flatpak, run `meson setup build` (add `-Dplatform=orbylis` for the Orbylis build) and `meson compile -C build`.
 The Generic build needs gtk4, libadwaita-1 >= 1.8, libportal-gtk4, libsoup-3.0, webkitgtk-6.0, cotp, libsecret-1,
-gee-0.8, json-glib-1.0, libgcrypt and, optionally, cargo (without it Cloud Backup is unavailable). The Oculus build
+gee-0.8, json-glib-1.0, libgcrypt and, optionally, cargo (without it Cloud Backup is unavailable). The Orbylis build
 needs granite-9 and marble-9 instead of libadwaita.
 
 ## Tests
@@ -93,14 +93,14 @@ flatpak build --share=network --filesystem="$PWD" --env=CARGO_HOME="$PWD/_build/
 build-aux/in-sdk.sh build-aux/test.sh _build/generic 80
 ```
 
-For the Oculus build (its test manifest adds `dbus-daemon`, which the Oculus SDK does not ship):
+For the Orbylis build (its test manifest adds `dbus-daemon`, which the Orbylis SDK does not ship):
 
 ```bash
-flatpak run org.flatpak.Builder --user --force-clean --stop-at=mauborgne build-oculus-dev io.github.jhaygood86.mauborgne.oculus.test.yml
+flatpak run org.flatpak.Builder --user --force-clean --stop-at=mauborgne build-orbylis-dev io.github.jhaygood86.mauborgne.orbylis.test.yml
 ```
 
 ```bash
-BUILD_DIR=build-oculus-dev build-aux/in-sdk.sh build-aux/test.sh _build/oculus 80 -Dplatform=oculus
+BUILD_DIR=build-orbylis-dev build-aux/in-sdk.sh build-aux/test.sh _build/orbylis 80 -Dplatform=orbylis
 ```
 
 ## Passwords and passkeys for other apps
@@ -111,13 +111,13 @@ private keys are never handed out. See [docs/credentials-api.md](docs/credential
 * **Generic**: for Flatpak apps. Apps cannot be identified, so every request is confirmed with your password. This needs
   one file on the host, which a Flatpak cannot install itself: `sh host/install.sh`. Without it the API refuses
   requests and the rest of the app works as usual.
-* **Oculus**: for Flatpak apps and programs that came with the system. Allow Mauborgne to identify other apps and to
+* **Orbylis**: for Flatpak apps and programs that came with the system. Allow Mauborgne to identify other apps and to
   confirm it is you (on its page in Software); apps can then be always allowed, and removed again under Connected Apps.
-  These permissions are honoured only for the copy installed from the Oculus Apps source.
+  These permissions are honoured only for the copy installed from the Orbylis Apps source.
 
-## Cloud Backup sign-in on Oculus
+## Cloud Backup sign-in on Orbylis
 
-The Oculus edition gets its Cloud Backup license through the Oculus Desktop account in Online Accounts. The first time,
+The Orbylis edition gets its Cloud Backup license through the Orbylis Desktop account in Online Accounts. The first time,
 Online Accounts asks whether to allow Mauborgne. Without an account it offers to add one, or to sign in on the Customer
 Portal as the Generic edition does.
 

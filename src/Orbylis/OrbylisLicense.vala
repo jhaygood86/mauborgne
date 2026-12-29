@@ -1,10 +1,10 @@
 /*
- * A license through the Oculus Desktop account: Oculus Online Accounts gives a short lived access token for this app, and the
+ * A license through the Orbylis Desktop account: Orbylis Online Accounts gives a short lived access token for this app, and the
  * Customer Portal exchanges it for the same license JWT its own sign-in issues. The token is asked for again before every use
  * and never stored or logged.
  */
-public errordomain OculusSignInError {
-    /** There is no Oculus Desktop account on this computer. */
+public errordomain OrbylisSignInError {
+    /** There is no Orbylis Desktop account on this computer. */
     NO_ACCOUNT,
     /** Online Accounts cannot help (missing, or it refused): sign in on the Portal instead. */
     USE_PORTAL,
@@ -16,9 +16,9 @@ public errordomain OculusSignInError {
     FAILED
 }
 
-/** Where access tokens for the Oculus account come from. */
-public interface OculusAccounts : Object {
-    /** A fresh token. Throws OculusSignInError, or LicenseSignInError.CANCELLED. */
+/** Where access tokens for the Orbylis account come from. */
+public interface OrbylisAccounts : Object {
+    /** A fresh token. Throws OrbylisSignInError, or LicenseSignInError.CANCELLED. */
     public abstract async string access_token (Cancellable? cancellable) throws Error;
 
     /** Returns once there is an account. Throws LicenseSignInError.CANCELLED if cancelled first. */
@@ -29,7 +29,7 @@ public interface OculusAccounts : Object {
 }
 
 /** Shows the Portal's registration page. */
-public interface OculusRegistration : Object {
+public interface OrbylisRegistration : Object {
     /**
      * Loads url, sending bearer with the request if it is not null. True once the page reaches completed_url, false if
      * the user closes it first.
@@ -37,8 +37,8 @@ public interface OculusRegistration : Object {
     public abstract async bool show_page (string url, string? bearer, string completed_url);
 }
 
-/** Oculus Online Accounts over D-Bus. The call is made from this process: the service tells apps apart by their Flatpak ID. */
-public class OnlineAccounts : Object, OculusAccounts {
+/** Orbylis Online Accounts over D-Bus. The call is made from this process: the service tells apps apart by their Flatpak ID. */
+public class OnlineAccounts : Object, OrbylisAccounts {
 
     private const string NAME = "org.gnome.OnlineAccounts";
     private const string PATH = "/org/gnome/OnlineAccounts";
@@ -59,10 +59,10 @@ public class OnlineAccounts : Object, OculusAccounts {
             return token;
         } catch (IOError.CANCELLED e) {
             throw new LicenseSignInError.CANCELLED ("Cancelled");
-        } catch (OculusSignInError e) {
+        } catch (OrbylisSignInError e) {
             throw e;
         } catch (Error e) {
-            throw new OculusSignInError.USE_PORTAL ("%s", DBusError.get_remote_error (e) ?? e.message);
+            throw new OrbylisSignInError.USE_PORTAL ("%s", DBusError.get_remote_error (e) ?? e.message);
         }
     }
 
@@ -73,7 +73,7 @@ public class OnlineAccounts : Object, OculusAccounts {
             try {
                 yield find_account (bus, cancellable);
                 return;
-            } catch (OculusSignInError.NO_ACCOUNT e) {
+            } catch (OrbylisSignInError.NO_ACCOUNT e) {
                 // not yet
             }
 
@@ -107,17 +107,17 @@ public class OnlineAccounts : Object, OculusAccounts {
 
             var provider = account.lookup_value ("ProviderType", VariantType.STRING);
 
-            if (provider != null && provider.get_string () == "oculus") {
+            if (provider != null && provider.get_string () == "orbylis") {
                 return entry.get_child_value (0).get_string ();
             }
         }
 
-        throw new OculusSignInError.NO_ACCOUNT ("No Oculus Desktop account");
+        throw new OrbylisSignInError.NO_ACCOUNT ("No Orbylis Desktop account");
     }
 }
 
-/** Gets and stores a license for the Oculus account, registering with the Portal first if it asks for that. */
-public class OculusSignIn : Object {
+/** Gets and stores a license for the Orbylis account, registering with the Portal first if it asks for that. */
+public class OrbylisSignIn : Object {
 
     /** The registration page is about to show (true) or has closed (false). */
     public signal void registering (bool shown);
@@ -138,12 +138,12 @@ public class OculusSignIn : Object {
     /** Set when run () failed because the account has no license, which signing up can change. */
     public bool needs_license { get; private set; }
 
-    private OculusAccounts accounts;
+    private OrbylisAccounts accounts;
     private LicenseService licenses;
-    private OculusRegistration registration;
+    private OrbylisRegistration registration;
     private Soup.Session http;
 
-    public OculusSignIn (OculusAccounts accounts, LicenseService licenses, OculusRegistration registration) {
+    public OrbylisSignIn (OrbylisAccounts accounts, LicenseService licenses, OrbylisRegistration registration) {
         this.accounts = accounts;
         this.licenses = licenses;
         this.registration = registration;
@@ -152,7 +152,7 @@ public class OculusSignIn : Object {
         };
     }
 
-    /** Returns once the license is stored. Throws OculusSignInError or LicenseSignInError.CANCELLED. */
+    /** Returns once the license is stored. Throws OrbylisSignInError or LicenseSignInError.CANCELLED. */
     public async void run (Cancellable? cancellable = null) throws Error {
         var answer = yield exchange (cancellable);
 
@@ -166,7 +166,7 @@ public class OculusSignIn : Object {
         registering (true);
         var completed = yield registration.show_page (answer.register_url,
                                                      answer.register_url.has_prefix (portal) ? token : null,
-                                                     portal + "oculus/register/complete");
+                                                     portal + "orbylis/register/complete");
         registering (false);
 
         if (!completed) {
@@ -177,7 +177,7 @@ public class OculusSignIn : Object {
 
         if (answer.outcome != Outcome.LICENSED) {
             needs_license = answer.state == "license_required";
-            throw new OculusSignInError.REFUSED ("%s", answer.reason);
+            throw new OrbylisSignInError.REFUSED ("%s", answer.reason);
         }
     }
 
@@ -190,7 +190,7 @@ public class OculusSignIn : Object {
         }
 
         if (answer.outcome == Outcome.TOKEN_REFUSED) {
-            throw new OculusSignInError.USE_PORTAL ("The Portal does not accept the account's token");
+            throw new OrbylisSignInError.USE_PORTAL ("The Portal does not accept the account's token");
         }
 
         return answer;
@@ -208,7 +208,7 @@ public class OculusSignIn : Object {
         fields["client_id"] = LicenseService.client_id ();
         fields["signup_token"] = signup_token ();
 
-        var message = new Soup.Message.from_encoded_form ("POST", licenses.portal_base + "api/oculus/license",
+        var message = new Soup.Message.from_encoded_form ("POST", licenses.portal_base + "api/orbylis/license",
                                                           Soup.Form.encode_hash (fields));
         message.request_headers.replace ("Authorization", "Bearer " + token);
         // the token goes to this address and no other
@@ -221,7 +221,7 @@ public class OculusSignIn : Object {
         } catch (IOError.CANCELLED e) {
             throw new LicenseSignInError.CANCELLED ("Cancelled");
         } catch (Error e) {
-            throw new OculusSignInError.TRY_LATER ("Could not reach the Customer Portal");
+            throw new OrbylisSignInError.TRY_LATER ("Could not reach the Customer Portal");
         }
 
         var status = (uint) message.status_code;
@@ -257,10 +257,10 @@ public class OculusSignIn : Object {
                 break;
             case 429:
             case 503:
-                throw new OculusSignInError.TRY_LATER ("The Customer Portal is busy");
+                throw new OrbylisSignInError.TRY_LATER ("The Customer Portal is busy");
         }
 
-        throw new OculusSignInError.FAILED ("The Customer Portal answered %u", status);
+        throw new OrbylisSignInError.FAILED ("The Customer Portal answered %u", status);
     }
 
     private static Json.Object? object_of (Bytes bytes) {

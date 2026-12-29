@@ -573,7 +573,7 @@ namespace CloudServiceTests {
             return;
         }
 
-#if OCULUS
+#if ORBYLIS
         Granite.init ();
 #else
         Adw.init ();

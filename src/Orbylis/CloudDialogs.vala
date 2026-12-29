@@ -174,12 +174,12 @@ namespace Mauborgne.CloudUi {
         }
     }
 
-    /** No Oculus Desktop account on this computer. True if the user wants to go and add one. */
+    /** No Orbylis Desktop account on this computer. True if the user wants to go and add one. */
     public async bool prompt_add_account (Gtk.Widget parent) {
         var dialog = message_dialog (parent,
-            _("Add Your Oculus Desktop Account"),
-            _("Cloud Backup signs in with your Oculus Desktop account. Add it in Online Accounts to continue."),
-            "com.oculusdesktop.settings.onlineaccounts");
+            _("Add Your Orbylis Desktop Account"),
+            _("Cloud Backup signs in with your Orbylis Desktop account. Add it in Online Accounts to continue."),
+            "org.orbylis.settings.onlineaccounts");
         dialog.add_button (_("Cancel"), Gtk.ResponseType.CANCEL);
         dialog.add_button (_("Online Accounts…"), Gtk.ResponseType.ACCEPT).add_css_class (Granite.CssClass.SUGGESTED);
         dialog.set_default_response (Gtk.ResponseType.ACCEPT);

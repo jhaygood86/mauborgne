@@ -70,7 +70,7 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
     }
 
     construct {
-        // Peach State green on the header bars, the sidebar's colour, as Oculus apps show theirs (and as the listing declares)
+        // Peach State green on the header bars, the sidebar's colour, as Orbylis apps show theirs (and as the listing declares)
         new Marble.Brand (BRAND_GREEN, BRAND_GREEN).apply (this);
 
         var theme = DesktopTheme.get_default ();
@@ -164,7 +164,7 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
 
         sidebar = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
         sidebar.append (sidebar_header);
-        items = new ItemsController (this, EncryptedItemStore.get_default (), new OculusItemDialogs (),
+        items = new ItemsController (this, EncryptedItemStore.get_default (), new OrbylisItemDialogs (),
                                      new AppServicesTrust ());
         lists = new Gtk.Stack () {
             vexpand = true
@@ -255,9 +255,9 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
         var name = DesktopTheme.get_default ().name;
 
         if (name == DesktopTheme.TOKYO) {
-            remove_css_class ("oculus-brand");
+            remove_css_class ("orbylis-brand");
         } else {
-            add_css_class ("oculus-brand");
+            add_css_class ("orbylis-brand");
         }
 
         if (name == DesktopTheme.STAINED_GLASS) {
@@ -285,7 +285,7 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
         var switcher = new Gtk.StackSwitcher () {
             stack = switcher_pages
         };
-        // the header bar tabs of Oculus's own settings windows: equal widths, the selected one in the accent colour
+        // the header bar tabs of Orbylis's own settings windows: equal widths, the selected one in the accent colour
         ((Gtk.BoxLayout) switcher.layout_manager).homogeneous = true;
         Marble.StackSwitcher.style (switcher);
 

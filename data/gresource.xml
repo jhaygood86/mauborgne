@@ -2,12 +2,12 @@
 <gresources>
   <gresource prefix="/io/github/jhaygood86/mauborgne">
     <file alias="application.css" compressed="true">application.css</file>
-    <file alias="application-oculus.css" compressed="true">application-oculus.css</file>
-    <file alias="application-oculus-watson.css" compressed="true">application-oculus-watson.css</file>
-    <file alias="application-oculus-watson-dark.css" compressed="true">application-oculus-watson-dark.css</file>
-    <file alias="application-oculus-glass.css" compressed="true">application-oculus-glass.css</file>
-    <file alias="application-oculus-tokyo.css" compressed="true">application-oculus-tokyo.css</file>
-    <file alias="application-oculus-tokyo-dark.css" compressed="true">application-oculus-tokyo-dark.css</file>
+    <file alias="application-orbylis.css" compressed="true">application-orbylis.css</file>
+    <file alias="application-orbylis-watson.css" compressed="true">application-orbylis-watson.css</file>
+    <file alias="application-orbylis-watson-dark.css" compressed="true">application-orbylis-watson-dark.css</file>
+    <file alias="application-orbylis-glass.css" compressed="true">application-orbylis-glass.css</file>
+    <file alias="application-orbylis-tokyo.css" compressed="true">application-orbylis-tokyo.css</file>
+    <file alias="application-orbylis-tokyo-dark.css" compressed="true">application-orbylis-tokyo-dark.css</file>
     <file alias="application-dark.css" compressed="true">application-dark.css</file>
     <file alias="screenshot.svg" compressed="true" preprocess="xml-stripblanks">screenshot.svg</file>
     <file alias="aegis.png" compressed="true">aegis.png</file>
