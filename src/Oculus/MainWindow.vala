@@ -315,8 +315,12 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
             }
         });
 
-        onetimepad_view.add_views (switcher, items.detail, {},
-                                   { search_entry, delete_item_button, edit_item_button });
+        var item_tools = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6) {
+            halign = Gtk.Align.END
+        };
+        item_tools.append (edit_item_button);
+        item_tools.append (delete_item_button);
+        onetimepad_view.add_views (switcher, items.detail, item_tools, search_entry);
         items.detail.copied.connect ((what) => onetimepad_view.notify_user (what));
         items.detail.notify["entry"].connect (update_views);
         items.view_wanted.connect ((view) => switcher_pages.visible_child_name = view);

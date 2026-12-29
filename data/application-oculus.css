@@ -95,3 +95,8 @@ paned.horizontal > separator {
 .pst-sidebar .pst-items {
     background: transparent;
 }
+
+/* room for any tab's name in bold, or the selected one would widen all three and move them */
+stackswitcher.marble-switcher > button {
+    min-width: 66px;
+}
