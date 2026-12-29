@@ -427,11 +427,24 @@ public class Mauborgne.MainWindow : Gtk.ApplicationWindow {
         add_action (rename);
 
         var copy = new SimpleAction ("copy-code", null);
-        copy.activate.connect (() => onetimepad_view.copy ());
+        // Ctrl+C and F2 act on what the view shows
+        copy.activate.connect (() => {
+            if (items.view == ItemsController.PASSCODES) {
+                onetimepad_view.copy ();
+            } else if (items.password != null) {
+                items.detail.copy_password (items.password);
+            }
+        });
         add_action (copy);
 
         var edit = new SimpleAction ("edit-passcode", null);
-        edit.activate.connect (() => onetimepad_view.edit ());
+        edit.activate.connect (() => {
+            if (items.view == ItemsController.PASSCODES) {
+                onetimepad_view.edit ();
+            } else if (items.password != null) {
+                items.edit.begin (items.password);
+            }
+        });
         add_action (edit);
 
         var toggle = new SimpleAction ("toggle-sidebar", null);

@@ -4,6 +4,12 @@ public class OneTimePadView : PadViewBase {
     private Adw.WindowTitle header_title;
     private Adw.HeaderBar codeview_header;
     private Adw.ToastOverlay toasts;
+    private Gtk.Stack views;
+    private Gtk.Widget? switcher = null;
+    private bool switcher_in_header = true;
+    private Gtk.Widget[] passcode_tools = {};
+    private string issuer = "";
+    private string? other_view = null;
 
     construct {
         Gtk.Button edit_button;
@@ -48,8 +54,12 @@ public class OneTimePadView : PadViewBase {
         stack.add_named (code_view, "code");
         stack.vexpand = true;
 
+        // the passcodes, or what the window puts beside them
+        views = new Gtk.Stack ();
+        views.add_named (stack, "passcodes");
+
         toasts = new Adw.ToastOverlay () {
-            child = stack,
+            child = views,
             vexpand = true
         };
 
@@ -106,9 +116,39 @@ public class OneTimePadView : PadViewBase {
 
         codeview_header.pack_end(edit_button);
 
+        passcode_tools = { copy_button, export_button, delete_button, edit_button };
+
         bind_property ("has-pad", delete_button, "sensitive", BindingFlags.SYNC_CREATE);
         bind_property ("has-pad", copy_button, "sensitive", BindingFlags.SYNC_CREATE);
         bind_property ("has-pad", edit_button, "sensitive", BindingFlags.SYNC_CREATE);
+    }
+
+    /** Puts the view switcher in the header bar; the other views' content goes beside the passcodes'. */
+    internal void add_views (Gtk.Widget switcher, Gtk.Widget items) {
+        this.switcher = switcher;
+        views.add_named (items, "items");
+        place_switcher (switcher_in_header);
+    }
+
+    /** A narrow window has no room for the switcher up here: the issuer's name takes its place again. */
+    internal void place_switcher (bool in_header) {
+        switcher_in_header = in_header;
+        codeview_header.title_widget = in_header && switcher != null ? switcher : (Gtk.Widget) header_title;
+    }
+
+    /** The passcodes, or another view under its own name. */
+    internal void show_passcodes (bool passcodes, string name) {
+        other_view = passcodes ? null : name;
+        header_title.title = other_view ?? issuer;
+        views.visible_child_name = passcodes ? "passcodes" : "items";
+
+        foreach (var tool in passcode_tools) {
+            tool.visible = passcodes;
+        }
+    }
+
+    internal void notify_user (string message) {
+        toasts.add_toast (new Adw.Toast (message));
     }
 
     internal void copy () {
@@ -189,7 +229,7 @@ public class OneTimePadView : PadViewBase {
     }
 
     protected override void show_welcome () {
-        header_title.title = "";
+        show_issuer ("");
         stack.visible_child_name = "welcome";
     }
 
@@ -198,6 +238,7 @@ public class OneTimePadView : PadViewBase {
     }
 
     protected override void show_issuer (string name) {
-        header_title.title = name;
+        issuer = name;
+        header_title.title = other_view ?? issuer;
     }
 }

@@ -22,6 +22,8 @@ public class Mauborgne.ItemList : Gtk.Box {
             }
         });
 
+        list.row_activated.connect ((row) => chosen (row.get_data<Object> ("entry")));
+
         empty = new Gtk.Label ("") {
             wrap = true,
             margin_top = 24,

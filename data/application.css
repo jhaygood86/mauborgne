@@ -211,3 +211,24 @@ progressbar progress {
     background-color: #FFFFFF;
     padding: 16px;
 }
+
+/* the view switcher under the list, in a narrow window, belongs to the green sidebar */
+.pst-sidebar viewswitcherbar actionbar > revealer > box {
+    background: transparent;
+    box-shadow: none;
+    color: #DCF0DD;
+}
+
+.pst-sidebar viewswitcherbar button:checked {
+    background-color: alpha(#FFFFFF, 0.14);
+    color: #FFFFFF;
+}
+
+.pst-sidebar viewswitcherbar button:hover {
+    background-color: alpha(#FFFFFF, 0.10);
+}
+
+.pst-sidebar searchbar > revealer > box {
+    background: transparent;
+    box-shadow: none;
+}

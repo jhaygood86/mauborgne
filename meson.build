@@ -108,7 +108,7 @@ if get_option('platform') == 'oculus'
 else
     mauborgne_deps += [dependency('libadwaita-1', version: '>=1.8')]
     view_dir = 'src/Generic'
-    platform_sources = []
+    platform_sources = files('src/Generic/ItemDialogs.vala')
 endif
 
 # Everything except the application entry points, so the tests can build on it

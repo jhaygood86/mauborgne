@@ -18,9 +18,8 @@ namespace WindowTests {
         Test.add_func ("/ui/window_approvals", test_approvals);
         Test.add_func ("/ui/window_connected_apps", test_connected_apps);
         Test.add_func ("/ui/window_setup_key", test_setup_key);
-#if OCULUS
         Test.add_func ("/ui/window_items", test_items_views);
-#endif
+        Test.add_func ("/ui/window_item_dialogs", test_item_dialogs);
         Test.add_func ("/ui/window_undo_delete", test_undo_delete);
         Test.add_func ("/ui/window_dark_style", test_dark_style);
     }
@@ -201,7 +200,6 @@ namespace WindowTests {
         remove_pad (hotp);
     }
 
-#if OCULUS
     /** Answers the Add and Edit dialog without showing it. */
     private class Scripted : Object, Mauborgne.ItemDialogs {
         public Mauborgne.PasswordFields? fields = null;
@@ -242,12 +240,85 @@ namespace WindowTests {
         foreach (var widget in all) {
             var button = widget as Gtk.Button;
 
-            if (button != null && (button.label == label || button.tooltip_text == label)) {
+            // a stock button carries its mnemonic in its label
+            if (button != null && ((button.label != null && button.label.replace ("_", "") == label)
+                                   || button.tooltip_text == label)) {
                 return button;
             }
         }
 
         return null;
+    }
+
+    /** The dialog that is up over the window, in either edition's way of showing one. */
+    private Gtk.Widget? shown_dialog (Gtk.Window window) {
+#if OCULUS
+        var toplevels = Gtk.Window.get_toplevels ();
+
+        for (uint i = 0; i < toplevels.get_n_items (); i++) {
+            var other = (Gtk.Window) toplevels.get_item (i);
+
+            if (other.transient_for == window && other.visible) {
+                return other;
+            }
+        }
+
+        return null;
+#else
+        return ((Adw.Window) window).visible_dialog;
+#endif
+    }
+
+    /* Each edition's own dialogs: saving hands back what was typed, closing hands back nothing */
+    private void test_item_dialogs () {
+        if (!ready ()) {
+            return;
+        }
+
+#if OCULUS
+        var window = new Gtk.Window ();
+        Mauborgne.ItemDialogs dialogs = new Mauborgne.OculusItemDialogs ();
+#else
+        var window = new Adw.Window ();
+        Mauborgne.ItemDialogs dialogs = new Mauborgne.AdwItemDialogs ();
+#endif
+        window.present ();
+
+        var current = (Mauborgne.PasswordFields) Object.new (
+            typeof (Mauborgne.PasswordFields), site: "site.example", username: "sam", password: "first");
+        Mauborgne.PasswordFields? saved = null;
+        dialogs.edit_password.begin (window, current, (obj, res) => saved = dialogs.edit_password.end (res));
+        spin ();
+        var save = button_labelled (shown_dialog (window), "Save");
+        assert_true (save.sensitive);
+        save.clicked ();
+        spin ();
+        assert_cmpstr (saved.site, CompareOperator.EQ, "site.example");
+        assert_cmpstr (saved.password, CompareOperator.EQ, "first");
+
+        dialogs.edit_password.begin (window, null, (obj, res) => saved = dialogs.edit_password.end (res));
+        spin ();
+        // nothing to save yet
+        assert_false (button_labelled (shown_dialog (window), "Save").sensitive);
+        button_labelled (shown_dialog (window), "Cancel").clicked ();
+        spin ();
+        assert_null (saved);
+
+        foreach (var answer in new string[] { "Delete", "Cancel" }) {
+            var confirmed = false;
+            dialogs.confirm_delete.begin (window, "Delete This?", "It goes.",
+                                          (obj, res) => confirmed = dialogs.confirm_delete.end (res));
+            spin ();
+            button_labelled (shown_dialog (window), answer).clicked ();
+            spin ();
+            assert_true (confirmed == (answer == "Delete"));
+        }
+
+        dialogs.message (window, "Done", "All of it.");
+        spin ();
+        button_labelled (shown_dialog (window), "Close").clicked ();
+        spin ();
+        window.destroy ();
     }
 
     private void test_items_views () {
@@ -316,7 +387,6 @@ namespace WindowTests {
         controller.close ();
         window.destroy ();
     }
-#endif
 
     private void test_application () {
         if (!ready ()) {

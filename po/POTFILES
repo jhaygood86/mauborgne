@@ -43,3 +43,4 @@ src/Oculus/OculusRegistrationDialog.vala
 src/Widgets/ItemDetail.vala
 src/Widgets/ItemsController.vala
 src/Oculus/ItemDialogs.vala
+src/Generic/ItemDialogs.vala

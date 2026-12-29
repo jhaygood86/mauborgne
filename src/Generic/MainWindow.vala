@@ -20,6 +20,13 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
     public CloudBackupFlow cloud_flow { get; private set; }
     BrandIcons brand_icons;
     Settings settings;
+    Adw.ViewStack switcher_pages;
+    Adw.ViewSwitcherBar switcher_bar;
+    Gtk.SearchBar search_bar;
+    Gtk.SearchEntry search_entry;
+    Gtk.Stack lists;
+    Gtk.MenuButton add_button;
+    public ItemsController items { get; private set; }
 
     construct {
 
@@ -58,6 +65,32 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
             primary = true
         });
 
+        var search_button = new Gtk.ToggleButton () {
+            icon_name = "system-search-symbolic",
+            tooltip_text = _("Search")
+        };
+        sidebar_header.pack_start (search_button);
+
+        search_entry = new Gtk.SearchEntry () {
+            placeholder_text = _("Search Accounts"),
+            hexpand = true
+        };
+        search_bar = new Gtk.SearchBar () {
+            child = search_entry,
+            // typing anywhere starts a search
+            key_capture_widget = this
+        };
+        search_bar.connect_entry (search_entry);
+        search_button.bind_property ("active", search_bar, "search-mode-enabled",
+                                     BindingFlags.BIDIRECTIONAL | BindingFlags.SYNC_CREATE);
+        search_entry.search_changed.connect (() => run_search (search_entry.text));
+        search_bar.notify["search-mode-enabled"].connect (() => {
+            if (!search_bar.search_mode_enabled) {
+                search_entry.text = "";
+                run_search ("");
+            }
+        });
+
         pad_list = new Gtk.ListBox () {
             selection_mode = Gtk.SelectionMode.SINGLE
         };
@@ -70,24 +103,14 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
             child = pad_list
         };
 
-        var add_menu = new Menu ();
-        add_menu.append (_("Add Passcode From QR Code Image…"), "win.add-qr-file");
-        add_menu.append (_("Import From Aegis Vault…"), "win.add-aegis");
-        add_menu.append (_("Add Passcode From Setup Key…"), "win.add-setup-key");
-
-        var add_pad_button = new Gtk.MenuButton () {
-            child = new Adw.ButtonContent () {
-                label = _("Add Passcode"),
-                icon_name = "list-add-symbolic"
-            },
-            menu_model = add_menu,
+        add_button = new Gtk.MenuButton () {
             direction = Gtk.ArrowType.UP,
             margin_top = 6,
             margin_bottom = 6,
             margin_start = 6,
             margin_end = 6
         };
-        add_pad_button.add_css_class ("pst-primary");
+        add_button.add_css_class ("pst-primary");
 
         cloud_flow = new CloudBackupFlow (this, otp_library, settings);
 
@@ -115,13 +138,32 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         });
 
         var sidebar = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+        items = new ItemsController (this, EncryptedItemStore.get_default (), new AdwItemDialogs (),
+                                     new PolkitTrust ());
+        lists = new Gtk.Stack () {
+            vexpand = true
+        };
+        lists.add_named (scrolledwindow, "passcodes");
+        lists.add_named (items.list, "items");
+
         sidebar.append (sidebar_header);
-        sidebar.append (scrolledwindow);
+        sidebar.append (search_bar);
+        sidebar.append (lists);
         sidebar.append (new Gtk.Separator (Gtk.Orientation.HORIZONTAL));
-        sidebar.append (add_pad_button);
+        sidebar.append (add_button);
         sidebar.append (cloud_button);
 
         sidebar.append (sync_label);
+
+        // the switcher only needs names and icons: the content is the window's to show
+        switcher_pages = new Adw.ViewStack ();
+        add_view_page (ItemsController.PASSCODES, _("Passcodes"), "preferences-system-time-symbolic");
+        add_view_page (ItemsController.PASSKEYS, _("Passkeys"), "auth-fingerprint-symbolic");
+        add_view_page (ItemsController.PASSWORDS, _("Passwords"), "dialog-password-symbolic");
+        switcher_bar = new Adw.ViewSwitcherBar () {
+            stack = switcher_pages
+        };
+        sidebar.append (switcher_bar);
         sidebar.add_css_class ("pst-sidebar");
 
         onetimepad_view = new OneTimePadView ();
@@ -175,11 +217,26 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
             max_sidebar_width = 340
         };
 
+        onetimepad_view.add_views (new Adw.ViewSwitcher () {
+            stack = switcher_pages,
+            policy = Adw.ViewSwitcherPolicy.WIDE
+        }, items.detail);
+        items.detail.copied.connect ((what) => onetimepad_view.notify_user (what));
+        items.view_wanted.connect ((view) => switcher_pages.visible_child_name = view);
+        items.list.chosen.connect (() => split.show_content = true);
+        items.passcode_chosen.connect (select_pad);
+        switcher_pages.notify["visible-child-name"].connect (update_views);
+
         // on a narrow window the list and the code take turns
         width_request = 360;
-        height_request = 294;
+        height_request = 360;
+        // first the switcher moves under the list, where it fits; the later breakpoint wins when both match
+        var tight = new Adw.Breakpoint (Adw.BreakpointCondition.parse ("max-width: 860sp"));
+        switcher_below (tight);
+        add_breakpoint (tight);
         var narrow = new Adw.Breakpoint (Adw.BreakpointCondition.parse ("max-width: 600sp"));
         narrow.add_setter (split, "collapsed", true);
+        switcher_below (narrow);
         add_breakpoint (narrow);
 
         content = split;
@@ -189,6 +246,7 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         pending.changed.connect (bind_pads_to_source_list);
         add_actions ();
         bind_pads_to_source_list ();
+        update_views ();
 
         // sync once the window is up, without making it wait for the network
         Idle.add (() => {
@@ -201,9 +259,111 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
            settings.set_int("window-height", get_height ());
            // closing is the end of the chance to undo
            pending.commit.begin ();
+           items.close ();
 
            return false;
         });
+    }
+
+    private void switcher_below (Adw.Breakpoint breakpoint) {
+        breakpoint.apply.connect (() => {
+            switcher_bar.reveal = true;
+            onetimepad_view.place_switcher (false);
+        });
+        breakpoint.unapply.connect (() => {
+            switcher_bar.reveal = false;
+            onetimepad_view.place_switcher (true);
+        });
+    }
+
+    private void add_view_page (string name, string title, string icon) {
+        switcher_pages.add_titled_with_icon (new Adw.Bin (), name, title, icon);
+    }
+
+    /** Goes to "passcodes", "passkeys" or "passwords". */
+    public void show_view (string view) {
+        switcher_pages.visible_child_name = view;
+    }
+
+    /** Opens the search bar on this text, without the delay of typing it. */
+    public void search (string text) {
+        split.show_content = false;
+        search_bar.search_mode_enabled = true;
+        search_entry.text = text;
+        run_search (text);
+    }
+
+    private void run_search (string text) {
+        var pads = new Gee.ArrayList<OneTimePad> ();
+
+        foreach (var pad in otp_library.get_set ()) {
+            if (pad != pending.pad) {
+                pads.add (pad);
+            }
+        }
+
+        items.search (text, pads);
+        update_views ();
+    }
+
+    private void update_views () {
+        var view = switcher_pages.visible_child_name;
+        var passcodes = view == ItemsController.PASSCODES;
+
+        items.show_view (view);
+        lists.visible_child_name = passcodes && items.query == "" ? "passcodes" : "items";
+        var name = switcher_pages.get_page (switcher_pages.visible_child).title;
+        onetimepad_view.show_passcodes (passcodes, name);
+        add_button.visible = view != ItemsController.PASSKEYS;
+        var menu = new Menu ();
+
+        if (passcodes) {
+            menu.append (_("Add Passcode From QR Code Image…"), "win.add-qr-file");
+            menu.append (_("Import From Aegis Vault…"), "win.add-aegis");
+            menu.append (_("Add Passcode From Setup Key…"), "win.add-setup-key");
+        } else {
+            menu.append (_("Add Password…"), "win.add-password");
+            menu.append (_("Import Passwords From CSV…"), "win.import-passwords");
+        }
+
+        add_button.child = new Adw.ButtonContent () {
+            label = passcodes ? _("Add Passcode") : _("Add Password"),
+            icon_name = "list-add-symbolic"
+        };
+        add_button.menu_model = menu;
+    }
+
+    /* Ctrl+C and F2 act on what the view shows */
+    private void copy_shown () {
+        if (items.view == ItemsController.PASSCODES) {
+            onetimepad_view.copy ();
+        } else if (items.password != null) {
+            items.detail.copy_password (items.password);
+        }
+    }
+
+    private void edit_shown () {
+        if (items.view == ItemsController.PASSCODES) {
+            onetimepad_view.edit ();
+        } else if (items.password != null) {
+            items.edit.begin (items.password);
+        }
+    }
+
+    private void select_pad (OneTimePad pad) {
+        onetimepad_view.pad = pad;
+        title = "%s — %s".printf (otp_library.get_issuer_display_name (pad.issuer), pad.account_name_display);
+        settings.set_string ("selected-passcode", pad.identity);
+        split.show_content = true;
+
+        // the row in the list, for when the search is over
+        for (var row = pad_list.get_row_at_index (0); row != null;
+             row = pad_list.get_row_at_index (row.get_index () + 1)) {
+            if (row.get_data<OneTimePad> ("pad") == pad) {
+                pad_list.select_row (row);
+                return;
+            }
+        }
     }
 
     private delegate void Activated ();
@@ -224,8 +384,15 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
         add_window_action ("add-qr-file", add_code_from_qr_code_file);
         add_window_action ("add-aegis", add_codes_from_aegis_encrypted_json);
         add_window_action ("add-setup-key", add_code_from_setup_key, { "<Control>n" });
-        add_window_action ("copy-code", () => onetimepad_view.copy (), { "<Control>c" });
-        add_window_action ("edit-passcode", () => onetimepad_view.edit (), { "F2" });
+        add_window_action ("copy-code", copy_shown, { "<Control>c" });
+        add_window_action ("edit-passcode", edit_shown, { "F2" });
+        add_window_action ("search", () => {
+            split.show_content = false;
+            search_bar.search_mode_enabled = true;
+            search_entry.grab_focus ();
+        }, { "<Control>f" });
+        add_window_action ("add-password", () => items.add.begin ());
+        add_window_action ("import-passwords", () => items.import_file.begin ());
         add_window_action ("connected-apps",
             () => new ConnectedAppsDialog (new AccessList (), new PolkitTrust ()).present (this));
         add_window_action ("keyboard-shortcuts", show_shortcuts, { "<Control>question" });
@@ -235,8 +402,9 @@ public class Mauborgne.MainWindow : Adw.ApplicationWindow {
     private void show_shortcuts () {
         var section = new Adw.ShortcutsSection (_("General"));
         section.add (new Adw.ShortcutsItem (_("Add Passcode From Setup Key"), "<Control>n"));
-        section.add (new Adw.ShortcutsItem (_("Copy Code"), "<Control>c"));
-        section.add (new Adw.ShortcutsItem (_("Edit Passcode"), "F2"));
+        section.add (new Adw.ShortcutsItem (_("Search"), "<Control>f"));
+        section.add (new Adw.ShortcutsItem (_("Copy Code or Password"), "<Control>c"));
+        section.add (new Adw.ShortcutsItem (_("Edit"), "F2"));
         section.add (new Adw.ShortcutsItem (_("Main Menu"), "F10"));
         section.add (new Adw.ShortcutsItem (_("Keyboard Shortcuts"), "<Control>question"));
         section.add (new Adw.ShortcutsItem (_("Close Window"), "<Control>w"));
