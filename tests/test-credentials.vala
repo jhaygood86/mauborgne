@@ -10,6 +10,8 @@ namespace CredentialTests {
         Test.add_func ("/credentials/store_passwords", test_store_passwords);
         Test.add_func ("/credentials/store_passkeys", test_store_passkeys);
         Test.add_func ("/credentials/access_list", test_access_list);
+        Test.add_func ("/credentials/store_edits", test_store_edits);
+        Test.add_func ("/credentials/password_csv", test_password_csv);
     }
 
     private const string CREATION = """{"rp":{"id":"site.example","name":"Site"},
@@ -158,6 +160,86 @@ namespace CredentialTests {
         Gtls.free (result.data);
 
         return copy;
+    }
+
+    private void test_store_edits () {
+        try {
+            var items = new MemoryItemStore ();
+            var store = new CredentialStore (items);
+            store.save_password ("site.example", "sam", "first");
+
+            var entry = store.passwords ()[0];
+            assert_cmpstr (entry.title, CompareOperator.EQ, "site.example");
+            store.update_password (entry, "new.example", "pat", "second");
+
+            var changed = store.passwords ()[0];
+            assert_cmpstr (changed.site, CompareOperator.EQ, "new.example");
+            assert_cmpstr (changed.title, CompareOperator.EQ, "new.example");
+            assert_cmpstr (changed.username, CompareOperator.EQ, "pat");
+            assert_cmpstr (changed.password, CompareOperator.EQ, "second");
+            assert_cmpstr (changed.key, CompareOperator.EQ, entry.key);
+            assert_true (items.load ().to_cxf (0).contains ("first"));
+
+            var credential = Passkeys.create (new Passkeys.Creation ("https://site.example", CREATION), null, true)
+                .credential;
+            store.add_passkey (credential, "Site");
+            var passkey = store.passkeys ()[0];
+            assert_cmpstr (passkey.display_name, CompareOperator.EQ, "Sam");
+
+            store.remove_passkey (passkey);
+            assert_cmpint (store.passkeys ().size, CompareOperator.EQ, 0);
+            assert_true (items.load ().deleted.has_key (passkey.key));
+
+            store.remove_password (changed);
+            assert_cmpint (items.load ().items.size, CompareOperator.EQ, 0);
+            assert_true (items.load ().deleted.has_key (changed.key));
+
+            try {
+                store.remove_password (changed);
+                Test.fail ();
+            } catch (IOError.NOT_FOUND e) {
+            }
+        } catch (Error e) {
+            Test.message ("%s", e.message);
+            Test.fail ();
+        }
+    }
+
+    private void test_password_csv () {
+        try {
+            var chrome = PasswordCsv.parse ("\xef\xbb\xbfname,url,username,password,note\r\n"
+                + "Site,https://site.example/login,sam,\"a,b\"\"c\",\r\n"
+                + "App,android://x@com.example/,sam,pw,\r\n"
+                + "Empty,https://empty.example,sam,,\r\n\r\n");
+            assert_cmpint (chrome.logins.size, CompareOperator.EQ, 1);
+            assert_cmpint (chrome.skipped, CompareOperator.EQ, 2);
+            assert_cmpstr (chrome.logins[0].password, CompareOperator.EQ, "a,b\"c");
+            assert_cmpstr (chrome.logins[0].site, CompareOperator.EQ, "site.example");
+
+            var bitwarden = PasswordCsv.parse ("folder,type,name,login_uri,login_username,login_password\n"
+                + ",login,Other,\"other.example,www.other.example\",pat,secret");
+            assert_cmpstr (bitwarden.logins[0].site, CompareOperator.EQ, "other.example");
+
+            var store = new CredentialStore (new MemoryItemStore ());
+            store.save_password ("site.example", "sam", "kept");
+            var summary = store.import (chrome.logins);
+            assert_cmpint (summary.different, CompareOperator.EQ, 1);
+            assert_cmpstr (store.passwords ()[0].password, CompareOperator.EQ, "kept");
+
+            summary = store.import (bitwarden.logins);
+            assert_cmpint (summary.added, CompareOperator.EQ, 1);
+            summary = store.import (bitwarden.logins);
+            assert_cmpint (summary.unchanged, CompareOperator.EQ, 1);
+        } catch (Error e) {
+            Test.message ("%s", e.message);
+            Test.fail ();
+        }
+
+        try {
+            PasswordCsv.parse ("a,b\n1,2");
+            Test.fail ();
+        } catch (PasswordCsvError e) {
+        }
     }
 
     private void test_rsa () {

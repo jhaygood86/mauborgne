@@ -134,6 +134,7 @@ mauborgne_sources = platform_sources + files(
     'src/Services/AegisManager.vala',
     'src/Services/JsonHelpers.vala',
     'src/Services/PadImport.vala',
+    'src/Services/PasswordCsv.vala',
     'src/Services/PendingDelete.vala',
     'src/Services/SetupKey.vala',
     'src/Widgets/DarkStyle.vala',
