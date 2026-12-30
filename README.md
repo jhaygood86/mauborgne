@@ -24,9 +24,9 @@
 
 ## Installing
 
-On [Oculus Desktop](https://oculusdesktop.com), get the Oculus edition from the Oculus Apps source:
+On [Orbylis Desktop](https://orbylis.org), get the Orbylis edition from the Orbylis Apps source:
 
-[![Install now on Oculus Desktop](docs/images/install-on-oculus-dark.svg)](https://oculusdesktop.com/get/io.github.jhaygood86.mauborgne/)
+[![Get it on Orbylis Desktop](docs/images/install-on-orbylis-dark.svg)](https://orbylis.org/get/io.github.jhaygood86.mauborgne/)
 
 Everywhere else, install the Generic edition from Mauborgne's Flatpak repository.
 
